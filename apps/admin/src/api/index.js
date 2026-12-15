@@ -115,3 +115,23 @@ export function updateGuide(id, data) {
 export function deleteGuide(id) {
   return request.delete(`${API.adminGuides}/${id}`)
 }
+
+/** 管理端用户分页（昵称/设备号关键词、启停状态）。 */
+export function fetchAdminUsers(params) {
+  return request.get(API.adminUsers, { params })
+}
+
+/** 管理端启停用户：status 0|1。 */
+export function changeUserStatus(id, status) {
+  return request.patch(`${API.adminUsers}/${id}/status`, { status })
+}
+
+/** 管理端打卡记录分页（复用筛选条件）。 */
+export function fetchAdminCheckins(params) {
+  return request.get(API.adminCheckins, { params })
+}
+
+/** 导出打卡 CSV（Blob，页面配合 downloadResponse 保存）。 */
+export function exportAdminCheckins(params) {
+  return request.get(API.adminCheckinsExport, { params, responseType: 'blob' })
+}

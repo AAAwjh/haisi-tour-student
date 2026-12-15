@@ -153,13 +153,15 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   ArrowDown,
+  Calendar,
   Document,
   Expand,
   Fold,
   Location,
   Lock,
   Refresh,
-  SwitchButton
+  SwitchButton,
+  User
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
 
@@ -179,7 +181,9 @@ const avatarText = computed(() => (auth.displayName || '管').slice(0, 1))
  */
 const menuItems = [
   { path: '/spots', title: '景点管理', icon: Location },
-  { path: '/guides', title: '讲解词管理', icon: Document }
+  { path: '/guides', title: '讲解词管理', icon: Document },
+  { path: '/users', title: '用户管理', icon: User },
+  { path: '/checkins', title: '打卡记录', icon: Calendar }
 ]
 
 // ---------- 顶栏交互 ----------

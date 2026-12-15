@@ -43,6 +43,18 @@ const routes = [
         name: 'guides',
         component: () => import('../views/guides/GuidesView.vue'),
         meta: { title: '讲解词管理', requiresAuth: true }
+      },
+      {
+        path: 'users',
+        name: 'users',
+        component: () => import('../views/users/UsersView.vue'),
+        meta: { title: '用户管理', requiresAuth: true }
+      },
+      {
+        path: 'checkins',
+        name: 'checkins',
+        component: () => import('../views/checkins/CheckinsView.vue'),
+        meta: { title: '打卡记录', requiresAuth: true }
       }
     ]
   },
