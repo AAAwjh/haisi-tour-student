@@ -25,5 +25,21 @@ export const API = {
   // GET/POST /api/admin/guides：管理端讲解词列表与新增。
   adminGuides: '/admin/guides',
   // POST /api/admin/upload：管理端图片上传（multipart 字段 file）。
-  adminUpload: '/admin/upload'
+  adminUpload: '/admin/upload',
+  // GET/PUT /api/me：当前设备游客资料；首次访问后端会自动建号。
+  me: '/me',
+  // GET/POST /api/favorites：我的收藏与收藏；DELETE 用 `${API.favorites}/${spot_id}`。
+  favorites: '/favorites',
+  // GET /api/favorites/status?spot_id=：查询某个景点是否已收藏。
+  favoriteStatus: '/favorites/status',
+  // POST /api/checkins：GPS 打卡；GET /api/checkins/mine 见 checkinsMine。
+  checkins: '/checkins',
+  // GET /api/checkins/mine：我的打卡分页。
+  checkinsMine: '/checkins/mine',
+  // GET /api/admin/users、PATCH `${API.adminUsers}/${id}/status`：用户管理与启停。
+  adminUsers: '/admin/users',
+  // GET /api/admin/checkins：管理端打卡筛选分页。
+  adminCheckins: '/admin/checkins',
+  // GET /api/admin/checkins/export：管理端打卡 CSV 导出（复用筛选、不分页）。
+  adminCheckinsExport: '/admin/checkins/export'
 }

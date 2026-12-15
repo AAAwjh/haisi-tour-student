@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import date, datetime
 from typing import Any
 
@@ -86,3 +87,50 @@ def parse_int(
             errors=[{"field": field, "message": f"须在 {min_val}—{max_val} 之间"}],
         )
     return number
+
+
+def parse_float(
+    value: Any,
+    field: str,
+    *,
+    min_val: float,
+    max_val: float,
+) -> float:
+    """解析必填浮点数；空值、非数字、NaN/Infinity 或越界都抛 BizError(400)。"""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        raise BizError(
+            400,
+            "参数错误",
+            errors=[{"field": field, "message": "不能为空"}],
+        )
+    if isinstance(value, bool):
+        raise BizError(
+            400,
+            "参数错误",
+            errors=[{"field": field, "message": "必须是数字"}],
+        )
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise BizError(
+            400,
+            "参数错误",
+            errors=[{"field": field, "message": "必须是数字"}],
+        ) from exc
+    if not math.isfinite(number) or not (min_val <= number <= max_val):
+        raise BizError(
+            400,
+            "参数错误",
+            errors=[{"field": field, "message": f"须在 {min_val}—{max_val} 之间"}],
+        )
+    return number
+
+
+def mask_device_id(value: Any) -> str:
+    """设备标识脱敏：前 4 位 + **** + 后 4 位，避免接口回传完整设备号。"""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if len(text) <= 8:
+        return f"{text[:1]}****"
+    return f"{text[:4]}****{text[-4:]}"

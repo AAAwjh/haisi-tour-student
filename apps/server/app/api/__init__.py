@@ -6,9 +6,14 @@
 """
 
 from .admin_auth import admin_auth_bp
+from .admin_checkins import admin_checkins_bp
 from .admin_guides import admin_guides_bp
 from .admin_spots import admin_spots_bp
 from .admin_upload import admin_upload_bp
+from .admin_users import admin_users_bp
+from .checkins import checkins_bp
+from .favorites import favorites_bp
+from .me import me_bp
 from .public import public_bp
 from .spots import spots_bp
 
@@ -20,4 +25,9 @@ BLUEPRINTS = [
     admin_spots_bp,
     admin_guides_bp,
     admin_upload_bp,
+    me_bp,
+    favorites_bp,
+    checkins_bp,
+    admin_users_bp,
+    admin_checkins_bp,
 ]
