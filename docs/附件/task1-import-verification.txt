@@ -1,0 +1,45 @@
+任务一验证记录（2026-12-15）
+====================================
+
+环境：
+- Node v22.24.0（D:\tools\node）
+- uv 0.13.15（D:\tools\uv）
+- Python 3.12.16
+- MySQL 8.4.13（127.0.0.1:3306）
+- 数据库：haisi_tour_student（utf8mb4 / utf8mb4_0900_ai_ci）
+
+一、三端启动
+- 后端：uv run python apps/server/run.py
+- 管理端：npm run dev:admin（http://localhost:5173）
+- 用户端：npm run dev:client（http://localhost:5174）
+- GET /api/health 返回：
+  {"code":0,"message":"ok","data":{"status":"ok","db":"ok","version":"starter-1.0.0"}}
+  截图：docs/附件/task1-api-health.png
+- 管理端登录页截图：docs/附件/task1-admin-login.png
+- 用户端首页截图：docs/附件/task1-client-home.png
+
+二、数据库迁移
+- 执行：uv run python apps/server/scripts/migrate.py up
+  输出：apply 0001 core (9 statements) / done applied=1 total=1
+- 执行：uv run python apps/server/scripts/create_admin.py
+  输出：admin created: admin / admin created: admin2
+- schema_migrations 中 0001 状态 applied，checksum=OK
+
+三、CSV 幂等导入
+- 执行：uv run python apps/server/scripts/import_csv.py（第 1 次）
+  输出：导入完成：scenic_spot=10，guide_text=12，本次新增讲解词=12
+- 执行：uv run python apps/server/scripts/import_csv.py（第 2 次）
+  输出：导入完成：scenic_spot=10，guide_text=12，本次新增讲解词=0
+- 数据库核对：
+  SELECT COUNT(*) FROM scenic_spot;  -> 10
+  SELECT COUNT(*) FROM guide_text;   -> 12
+  洛阳桥讲解词：3 条
+
+四、自动化检查
+- uv run pytest -q  -> 9 passed
+- uv run ruff check apps/server/app apps/server/scripts apps/server/tests labs -> All checks passed!
+
+五、说明
+- 本文件不含密码、JWT、完整设备号与任何密钥。
+- ER 图：docs/附件/er.png
+- 分工与模块见 docs/04-交付手册.md 第一节。
