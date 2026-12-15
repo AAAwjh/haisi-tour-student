@@ -1,249 +1,523 @@
 <!--
-  pages/index/index.vue：用户端启动页，也是工程里唯一的起点页面。
+  pages/index/index.vue：用户端景点首页。
 
-  职责：验证前端代理、后端 /api/health 与本地设备号（X-Device-Id）已就绪，并指出加页面、
-  加请求、加 TabBar 的三个入口。本页不含业务数据，任务二会由你替换成景点首页。
-  依赖：utils/request.js（复用 /api/health）、utils/device.js、styles/global.css；
-  页面已在 src/pages.json 的 pages[0] 注册。
-  扩展与跨端：新页面放到 src/pages/ 下，再到 pages.json 注册；布局只用 view / text 这类
-  内置组件，不要用 div / span，H5 和微信小程序才能共用同一份模板。
+  职责：搜索、区域/类型/推荐筛选、分页加载真实景点、进入详情。
+  状态：loading（首屏）/ready/error；追加加载用 loadingMore。
+  请求：全部走 src/api/spots.js → utils/request.js，自动带 X-Device-Id。
 -->
-
 <template>
-  <!-- 品牌区：标识、标题和一句话说明当前状态 -->
-  <view class="starter">
-    <view class="starter__mark">海</view>
-    <text class="starter__eyebrow">STARTER</text>
-    <text class="starter__title">海丝智游·泉州</text>
-    <text class="starter__lead">用户端脚手架已经跑起来了。现在只有一个空白起点页，业务页面由你添加。</text>
-
-    <!-- 实时连通自检卡：演示 request.js 与 device.js 协同，帮助第一天立刻确认前后端连通 -->
-    <view class="status-card" :class="`is-${healthState}`">
-      <view class="status-card__head">
-        <text class="status-card__title">{{ healthTitle }}</text>
-        <text class="status-card__retry" @click="checkHealth">{{ healthState === 'loading' ? '检测中…' : '刷新' }}</text>
-      </view>
-      <text class="status-card__desc">{{ healthDetail }}</text>
-      <text class="status-card__device">当前设备标识（脱敏）：{{ maskedDevice }}</text>
+  <view class="page">
+    <view class="hero">
+      <view class="brand-mark">海</view>
+      <text class="eyebrow">MARITIME SILK ROAD · QUANZHOU</text>
+      <text class="title">海丝智游 · 泉州</text>
+      <text class="lead">循着宋元海洋商贸的足迹，认识泉州的世界遗产点。</text>
     </view>
 
-    <!-- 起步步骤：按“页面 → 请求 → 导航”的顺序给出下一步入口 -->
-    <view class="starter__steps">
-      <view class="step">
-        <text class="step__no">01</text>
-        <view>
-          <text class="step__title">加页面</text>
-          <text class="step__desc">在 pages/ 新建页面，再到 pages.json 注册路由。</text>
+    <view class="search-row">
+      <input
+        v-model="keyword"
+        class="search-input"
+        placeholder="搜索景点名称 / 简介"
+        placeholder-class="search-placeholder"
+        confirm-type="search"
+        @confirm="onSearch"
+      />
+      <view class="search-button" @click="onSearch">搜索</view>
+    </view>
+
+    <view class="filters">
+      <view class="filter-line">
+        <text class="filter-label">类型</text>
+        <view class="chips">
+          <view class="chip" :class="{ active: selectedCategory === '' }" @click="selectCategory('')">全部</view>
+          <view
+            v-for="category in filters.categories"
+            :key="category"
+            class="chip"
+            :class="{ active: selectedCategory === category }"
+            @click="selectCategory(category)"
+          >
+            {{ category }}
+          </view>
         </view>
       </view>
-      <view class="step">
-        <text class="step__no">02</text>
-        <view>
-          <text class="step__title">加请求</text>
-          <text class="step__desc">在 src/api/ 新建模块，使用 src/utils/request.js（提供 get/post/put/del）。</text>
+      <view class="filter-line">
+        <text class="filter-label">区域</text>
+        <view class="chips">
+          <view class="chip" :class="{ active: selectedDistrict === '' }" @click="selectDistrict('')">全部</view>
+          <view
+            v-for="district in filters.districts"
+            :key="district"
+            class="chip"
+            :class="{ active: selectedDistrict === district }"
+            @click="selectDistrict(district)"
+          >
+            {{ district }}
+          </view>
         </view>
       </view>
-      <view class="step">
-        <text class="step__no">03</text>
-        <view>
-          <text class="step__title">加 TabBar</text>
-          <text class="step__desc">页面准备好后，再到 pages.json 配置 tabBar。</text>
+      <view class="filter-line">
+        <text class="filter-label">推荐</text>
+        <view class="chips">
+          <view class="chip" :class="{ active: !onlyRecommend }" @click="setRecommend(false)">不限</view>
+          <view class="chip" :class="{ active: onlyRecommend }" @click="setRecommend(true)">只看推荐</view>
         </view>
       </view>
     </view>
 
-    <!-- 文档与实验提示 -->
-    <text class="starter__hint">契约与写法见 docs/01-任务与接口速查.md 与 docs/02-开发实战指南.md；命令行可运行 labs/run.py 与 uv run pytest -q。</text>
+    <view v-if="status === 'loading'" class="state-card">
+      <text class="state-title">正在加载海丝景点…</text>
+      <text class="state-desc">首次加载会稍慢，请稍候。</text>
+    </view>
+
+    <view v-else-if="status === 'error'" class="state-card">
+      <text class="state-title">景点加载失败</text>
+      <text class="state-desc">{{ errorMsg }}</text>
+      <view class="retry-button" @click="load()">重新加载</view>
+    </view>
+
+    <view v-else-if="list.length === 0" class="state-card">
+      <text class="state-title">没有找到符合条件的景点</text>
+      <text class="state-desc">换一个关键词，或清空筛选条件再试试。</text>
+      <view class="retry-button" @click="resetFilters">清空筛选</view>
+    </view>
+
+    <view v-else class="list-wrap">
+      <view class="result-line">
+        <text class="result-count">共 {{ total }} 个景点</text>
+        <text class="result-hint">按排序值展示</text>
+      </view>
+
+      <view v-for="item in list" :key="item.id" class="spot-card" @click="openDetail(item)">
+        <image v-if="item.image" class="spot-cover" :src="item.image" mode="aspectFill" />
+        <view v-else class="spot-cover placeholder">海</view>
+        <view class="spot-info">
+          <view class="spot-title-row">
+            <text class="spot-name">{{ item.name }}</text>
+            <text v-if="item.is_recommend" class="badge">推荐</text>
+          </view>
+          <text class="spot-meta">{{ item.district }} · {{ item.category }}</text>
+          <text class="spot-summary">{{ item.summary }}</text>
+          <text class="spot-more">查看详情 →</text>
+        </view>
+      </view>
+
+      <view class="list-footer">
+        <text v-if="loadingMore" class="footer-text">正在加载更多…</text>
+        <view v-else-if="hasMore" class="load-more" @click="loadMore">加载更多</view>
+        <text v-else class="footer-text">已经到底了</text>
+      </view>
+    </view>
   </view>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { getDeviceId, maskDeviceId } from '../../utils/device'
-import { get } from '../../utils/request'
+import { onMounted, ref } from 'vue'
+import { onReachBottom } from '@dcloudio/uni-app'
+import { fetchSpotFilters, fetchSpots } from '../../api/spots'
 
-const healthState = ref('loading')
-const healthDetail = ref('正在经由 Vite 代理探测 /api/health …')
-const maskedDevice = ref(maskDeviceId(getDeviceId()))
+const PAGE_SIZE = 5
 
-const healthTitle = computed(() => {
-  if (healthState.value === 'loading') return '正在检测后端连接…'
-  if (healthState.value === 'ok') return '后端与数据库已连通（db: ok）'
-  if (healthState.value === 'degraded') return '后端活着，但数据库未连通'
-  return '后端未连接（请先启动 5000）'
-})
+const status = ref('loading') // loading | ready | error
+const errorMsg = ref('')
+const list = ref([])
+const total = ref(0)
+const page = ref(1)
+const hasMore = ref(false)
+const loadingMore = ref(false)
 
-async function checkHealth() {
-  healthState.value = 'loading'
-  healthDetail.value = '正在经由 Vite 代理探测 /api/health …'
+const keyword = ref('')
+const selectedCategory = ref('')
+const selectedDistrict = ref('')
+const onlyRecommend = ref(false)
+const filters = ref({ categories: [], districts: [] })
+
+let reqSeq = 0
+
+function buildParams() {
+  const params = { page: page.value, page_size: PAGE_SIZE }
+  const trimmed = keyword.value.trim()
+  if (trimmed) params.keyword = trimmed
+  if (selectedCategory.value) params.category = selectedCategory.value
+  if (selectedDistrict.value) params.district = selectedDistrict.value
+  if (onlyRecommend.value) params.recommend = 1
+  return params
+}
+
+async function load(reset = true) {
+  if (reset) {
+    page.value = 1
+    status.value = 'loading'
+    errorMsg.value = ''
+    list.value = []
+    loadingMore.value = false
+  }
+  const current = ++reqSeq
+  if (!reset) loadingMore.value = true
   try {
-    const data = await get('/health', null, { showError: false })
-    if (data && data.db === 'ok') {
-      healthState.value = 'ok'
-      healthDetail.value = `服务版本 ${data.version || 'starter'}；可以直接开始导入 CSV 与开发首页列表。`
-    } else {
-      healthState.value = 'degraded'
-      healthDetail.value = '请检查 MySQL 是否启动，以及 apps/server/.env 的 DB_* 配置。'
-    }
+    const res = await fetchSpots(buildParams())
+    if (current !== reqSeq) return
+    const rows = res.list || []
+    list.value = reset ? rows : list.value.concat(rows)
+    total.value = res.total || 0
+    hasMore.value = list.value.length < total.value
+    status.value = 'ready'
   } catch (err) {
-    healthState.value = 'error'
-    const suffix = err?.message ? `（返回：${err.message}）` : ''
-    healthDetail.value = `请在项目根目录运行 uv run python apps/server/run.py，确认 5000 端口已启动${suffix}。`
+    if (current !== reqSeq) return
+    if (reset) {
+      errorMsg.value = err?.message || '加载失败'
+      status.value = 'error'
+    } else {
+      page.value = Math.max(1, page.value - 1)
+      uni.showToast({ title: err?.message || '加载失败', icon: 'none' })
+    }
+  } finally {
+    if (current === reqSeq) loadingMore.value = false
   }
 }
 
-onMounted(checkHealth)
+async function loadFilters() {
+  try {
+    const res = await fetchSpotFilters()
+    filters.value = {
+      categories: res?.categories || [],
+      districts: res?.districts || []
+    }
+  } catch {
+    // 筛选候选失败时，列表仍可用；用户可重进页面重试
+  }
+}
+
+function onSearch() {
+  load()
+}
+
+function selectCategory(category) {
+  if (selectedCategory.value === category) return
+  selectedCategory.value = category
+  load()
+}
+
+function selectDistrict(district) {
+  if (selectedDistrict.value === district) return
+  selectedDistrict.value = district
+  load()
+}
+
+function setRecommend(value) {
+  if (onlyRecommend.value === value) return
+  onlyRecommend.value = value
+  load()
+}
+
+function resetFilters() {
+  keyword.value = ''
+  selectedCategory.value = ''
+  selectedDistrict.value = ''
+  onlyRecommend.value = false
+  load()
+}
+
+async function loadMore() {
+  if (!hasMore.value || loadingMore.value || status.value !== 'ready') return
+  page.value += 1
+  await load(false)
+}
+
+function openDetail(item) {
+  uni.navigateTo({ url: `/pages/detail/detail?id=${item.id}` })
+}
+
+onReachBottom(() => {
+  loadMore()
+})
+
+onMounted(() => {
+  loadFilters()
+  load()
+})
 </script>
 
 <style scoped>
-/* 起步页样式：类名采用“块__元素”的写法，新增页面可以沿用同一套命名习惯。 */
-.starter {
+.page {
   min-height: 100vh;
-  padding: 64px 24px 48px;
+  padding: 56px 18px 48px;
+  box-sizing: border-box;
   background:
-    radial-gradient(circle at 50% 0%, rgba(42, 157, 143, 0.18), transparent 55%),
+    radial-gradient(circle at 50% 0%, rgba(42, 157, 143, 0.16), transparent 46%),
     #f7f3ea;
+}
+
+.hero {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
 }
 
-.starter__mark {
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
+.brand-mark {
+  width: 54px;
+  height: 54px;
+  line-height: 54px;
+  text-align: center;
+  border-radius: 16px;
   background: #0b3c5d;
   color: #f7f3ea;
-  font-family: "Songti SC", serif;
-  font-size: 30px;
-  line-height: 64px;
-  text-align: center;
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 26px;
 }
 
-.starter__eyebrow {
-  margin-top: 24px;
+.eyebrow {
+  margin-top: 18px;
   color: #2a9d8f;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.12em;
 }
 
-.starter__title {
-  margin-top: 10px;
+.title {
+  margin-top: 8px;
   color: #0b3c5d;
   font-family: "Songti SC", "STSong", serif;
-  font-size: 34px;
+  font-size: 30px;
   font-weight: 700;
 }
 
-.starter__lead {
-  margin-top: 14px;
+.lead {
+  margin-top: 10px;
   color: #6b7280;
-  font-size: 15px;
-  line-height: 1.8;
+  font-size: 14px;
+  line-height: 1.7;
 }
 
-.status-card {
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: 24px;
-  padding: 16px;
-  background: #ffffff;
-  border: 1px solid #e5e0d5;
-  border-radius: 14px;
+.search-row {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.status-card.is-ok {
-  border-color: #b7e4c7;
-  background: #f2fbf5;
-}
-
-.status-card.is-degraded {
-  border-color: #f4d38c;
-  background: #fffaf0;
-}
-
-.status-card.is-error {
-  border-color: #f3b5ad;
-  background: #fff5f4;
-}
-
-.status-card__head {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 10px;
+  margin-top: 20px;
 }
 
-.status-card__title {
-  color: #0b3c5d;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.status-card__retry {
-  color: #2a9d8f;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.status-card__desc,
-.status-card__device {
-  color: #4b5563;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.status-card__device {
-  color: #6b7280;
-  font-family: monospace;
-}
-
-.starter__steps {
-  width: 100%;
-  margin-top: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.step {
-  display: flex;
-  gap: 14px;
-  padding: 18px;
+.search-input {
+  flex: 1;
+  height: 42px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border-radius: 12px;
   background: #ffffff;
-  border: 1px solid #e5e0d5;
-  border-radius: 14px;
+  color: #1f2d3d;
+  font-size: 14px;
   box-shadow: 0 6px 24px rgba(11, 60, 93, 0.06);
 }
 
-.step__no {
-  color: #e76f51;
-  font-size: 12px;
-  font-weight: 700;
+.search-placeholder {
+  color: #9aa5b1;
 }
 
-.step__title {
-  display: block;
+.search-button {
+  height: 42px;
+  line-height: 42px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: #0b3c5d;
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.filters {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 6px 24px rgba(11, 60, 93, 0.05);
+}
+
+.filter-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.filter-line:first-child {
+  margin-top: 0;
+}
+
+.filter-label {
+  flex-shrink: 0;
+  width: 32px;
+  padding-top: 5px;
+  color: #8a95a3;
+  font-size: 12px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #eef2f1;
+  color: #52606d;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.chip.active {
+  background: #0b3c5d;
+  color: #ffffff;
+}
+
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 18px;
+  padding: 20px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 6px 24px rgba(11, 60, 93, 0.05);
+}
+
+.state-title {
   color: #0b3c5d;
   font-size: 16px;
   font-weight: 700;
 }
 
-.step__desc {
-  display: block;
-  margin-top: 6px;
+.state-desc {
+  margin-top: 8px;
   color: #6b7280;
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
-.starter__hint {
-  margin-top: 24px;
+.retry-button {
+  margin-top: 14px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: #2a9d8f;
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.list-wrap {
+  margin-top: 14px;
+}
+
+.result-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.result-count {
+  color: #0b3c5d;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.result-hint {
+  color: #98a3ae;
+  font-size: 12px;
+}
+
+.spot-card {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 8px 26px rgba(11, 60, 93, 0.06);
+}
+
+.spot-cover {
+  flex-shrink: 0;
+  width: 112px;
+  height: 104px;
+  border-radius: 12px;
+  background: #e4edf0;
+}
+
+.spot-cover.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0b3c5d;
+  font-family: "Songti SC", serif;
+  font-size: 28px;
+}
+
+.spot-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.spot-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spot-name {
+  color: #0b3c5d;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fff0e8;
+  color: #c9563c;
+  font-size: 10px;
+}
+
+.spot-meta {
+  margin-top: 5px;
+  color: #2a9d8f;
+  font-size: 12px;
+}
+
+.spot-summary {
+  margin-top: 6px;
+  overflow: hidden;
   color: #6b7280;
   font-size: 12px;
-  line-height: 1.7;
+  line-height: 1.6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spot-more {
+  margin-top: 8px;
+  color: #e76f51;
+  font-size: 12px;
+}
+
+.list-footer {
+  display: flex;
+  justify-content: center;
+  padding: 18px 0 4px;
+}
+
+.load-more {
+  padding: 9px 22px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0b3c5d;
+  font-size: 13px;
+  box-shadow: 0 6px 20px rgba(11, 60, 93, 0.06);
+}
+
+.footer-text {
+  color: #98a3ae;
+  font-size: 12px;
 }
 </style>
