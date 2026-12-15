@@ -1,0 +1,75 @@
+任务三验证记录（2026-12-15）
+====================================
+
+一、代码提交
+- 后端与契约：2645675
+- 测试：9b4de4b
+- Vite 预构建缓存修复：224409c
+- 管理端页面：eb2b2f4
+- 用户端页面：2e646fe
+- 文档与证据：见 Git 提交日志
+
+二、自动化检查（MySQL 8.4.13 运行中）
+- uv run pytest -q -> 28 passed
+- uv run ruff check apps/server/app apps/server/scripts apps/server/tests labs -> All checks passed!
+- npm run build -> 管理端、用户端均构建成功
+- MySQL 未启动时依赖库用例为 15 skipped；执行 D:\tools\mysql-start.ps1 后恢复并通过
+
+三、数据库状态
+- scenic_spot=10、guide_text=12（未改变）
+- 未修改 db/migrations/0001_core.sql，无新增迁移
+- 现场演示数据：游客 2 个、收藏 3 行、打卡 3 行（主演示设备 3f2a****9c1b；停用演示设备 f1e2****e5f6）
+- 本地 .env 最终已恢复 CHECKIN_RADIUS_M=500（.env 不入库）
+
+四、5 场景接口实测（live API，地址 http://127.0.0.1:5000）
+1) 半径内打卡
+   - 设备（脱敏）：3f2a****9c1b；景点：#1 洛阳桥 lat=24.957 lng=118.674
+   - 请求坐标：lat=24.9582 lng=118.674
+   - 结果：HTTP 200，data={"id":14,"spot_id":1,"distance_m":133,"radius_m":500}
+2) 半径外打卡
+   - 同设备、同景点，坐标 lat=24.981 lng=118.674
+   - 结果：HTTP 400，"距离景点 2669 米，超出打卡半径 500 米"，
+     data={"distance_m":2669,"radius_m":500,"within_radius":false}；未新增打卡行
+   - 前端伪造的 distance_m/radius_m 被忽略，后端按景点坐标重算
+3) 配置生效
+   - 本地 .env 临时改 CHECKIN_RADIUS_M=10 并重启后端；同场景 1 坐标
+   - 结果：HTTP 400，"距离景点 134 米，超出打卡半径 10 米"，
+     data={"distance_m":134,"radius_m":10,"within_radius":false}
+   - 恢复 CHECKIN_RADIUS_M=500 并重启；远端坐标返回半径 500，健康检查 db=ok
+4) 停用用户
+   - 设备 f1e2****e5f6（昵称 =1+1），管理端 PATCH /api/admin/users/52/status {"status":0}
+   - 读：GET /api/me 200（status=0）；GET /api/favorites 200（total=1）；
+     GET /api/checkins/mine 200（total=1）
+   - 写：PUT /api/me、POST /api/favorites、DELETE /api/favorites/1、
+     POST /api/checkins 均 HTTP 403，message="账号已被停用"
+5) CSV 导出
+   - 文件：docs/附件/task3-checkins.csv（378 字节，3 条数据）
+   - 前 3 字节：EF BB BF（UTF-8 BOM）；Content-Type 为 text/csv; charset=utf-8
+   - 表头：打卡ID, 景点ID, 景点名称, 用户ID, 昵称, 设备标识, 纬度, 经度, 距离(米), 半径(米), 打卡时间
+   - 昵称 =1+1 的单元格实际为 '=1+1（前缀单引号）；设备标识为脱敏值
+   - 本机没有 Microsoft Excel/WPS，未做 Excel GUI 打开实测；已用 BOM 字节与 csv.reader 解析确认
+     中文正常解码且公式单元格被前置单引号转义
+
+五、自动化测试覆盖
+- /api/me：无头/非法 UUID 400、自动建号、脱敏、PUT 忽略 status、空昵称/超长 400
+- 收藏：重复 POST 库内仅 1 行、重复 DELETE 幂等、坏 id 400、不存在/下架景点 404
+- 打卡：忽略客户端距离、近点 200、远点 400 带距离/半径、坏坐标 400、不存在景点 404、
+  半径来自 settings.checkin_radius_m
+- 停用用户：读 200、四种写 403 且原数据不变
+- 管理端用户：401、昵称/设备号关键词、状态筛选、脱敏、非法状态 400、不存在 404
+- 管理端打卡：筛选/分页、CSV BOM、公式前缀、脱敏、401/400 边界
+- 纯函数：Haversine 参数顺序、csv_safe、mask_device_id
+
+六、页面截图（见 docs/附件/）
+- task3-admin-users.png
+- task3-admin-checkins.png
+- task3-client-home.png
+- task3-client-detail.png
+- task3-client-mine.png
+- task3-client-mine-checkins.png
+
+七、备注
+- 初次用户端「我的」页报 404「资源不存在」：Vite 对 workspace 契约包使用了旧预构建缓存，
+  API 常量在浏览器端为 undefined。已在两端 vite.config.js 添加 optimizeDeps.exclude 并清理
+  node_modules/.vite 后重新截图；最终 28 passed、两端构建与页面均正常。
+- 未记录密码、JWT、完整设备号或 GitHub token。
