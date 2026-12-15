@@ -13,7 +13,7 @@ import uuid
 import pytest
 from app import create_app
 from app.auth import create_token
-from app.db import execute, fetch_value, insert
+from app.db import execute, fetch_one, fetch_value, insert
 
 
 @pytest.fixture()
@@ -91,3 +91,26 @@ def spots_factory(app, client, admin_headers):
             for child in ("guide_text", "favorite", "checkin", "chat_log"):
                 execute(f"DELETE FROM {child} WHERE spot_id=%s", (spot_id,))
             execute("DELETE FROM scenic_spot WHERE id=%s", (spot_id,))
+
+
+@pytest.fixture()
+def device_headers_factory(app, require_db):
+    """为需要 X-Device-Id 的用例生成 uuid 头；用例结束删除游客及其子表记录。"""
+    devices: list[str] = []
+
+    def _make(device_id: str | None = None) -> dict[str, str]:
+        value = (device_id or str(uuid.uuid4())).lower()
+        devices.append(value)
+        return {"X-Device-Id": value}
+
+    yield _make
+
+    with app.app_context():
+        for device_id in devices:
+            row = fetch_one("SELECT id FROM `user` WHERE device_id=%s", (device_id,))
+            if not row:
+                continue
+            user_id = row["id"]
+            for child in ("chat_log", "checkin", "favorite"):
+                execute(f"DELETE FROM {child} WHERE user_id=%s", (user_id,))
+            execute("DELETE FROM `user` WHERE id=%s", (user_id,))
