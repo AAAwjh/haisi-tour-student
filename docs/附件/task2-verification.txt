@@ -1,0 +1,44 @@
+任务二验证记录（2026-12-15）
+====================================
+
+一、提交
+- 后端与契约：8a7233b
+- 测试：c6d542a
+- 管理端页面：0b37372
+- 用户端页面：8618448
+- 文档与证据：见 docs/04 第二次课日志
+
+二、后端检查
+- uv run pytest -q -> 19 passed
+- uv run ruff check apps/server/app apps/server/scripts apps/server/tests labs -> All checks passed!
+- 数据库在测试后仍为 scenic_spot=10、guide_text=12（测试数据已清理）
+
+三、接口实测（开发服务器运行中）
+- GET /api/spots?page=1&page_size=5 -> 200，code=0，total=10；列表按 sort_order,id 排序
+- GET /api/spots/filters -> 200，返回 7 个类型、5 个区域
+- GET /api/spots/1 -> 200，name=洛阳桥，guides=3，is_favorite=false
+- GET /api/spots?page=abc -> 400（errors 带 field=page）
+- GET /api/admin/spots（无 token） -> 401
+- GET /api/admin/spots（Bearer） -> 200，total=10
+- GET /api/admin/guides（Bearer） -> 200，total=12，列表带 spot_name
+
+四、前端构建与页面
+- npm run build -> 管理端、用户端均构建成功
+- 管理端：http://localhost:5173/spots、/guides 已登录截图
+  - docs/附件/task2-admin-spots.png
+  - docs/附件/task2-admin-guides.png
+- 用户端：http://localhost:5174/#/pages/index/index、#/pages/detail/detail?id=1 截图
+  - docs/附件/task2-client-home.png
+  - docs/附件/task2-client-detail.png
+
+五、错误码覆盖（自动化测试）
+- 400：page/page_size/recommend/status/spot_id 非法或缺失必填
+- 401：管理接口无 token
+- 404：景点/讲解词不存在、下架详情、引用不存在景点
+- 409：景点重名、删除有讲解词的景点
+- 413：上传超过 UPLOAD_MAX_MB
+- 415：非 jpg/jpeg/png/webp、扩展名与文件头魔数不符
+
+六、说明
+- 本文件不含密码、JWT、完整设备号与密钥。
+- 任务二未修改 0001_core.sql；没有新增迁移。
