@@ -9,6 +9,7 @@
   <view class="page">
     <view class="hero">
       <view class="brand-mark">海</view>
+      <view class="me-entry" @click="openMine">我的</view>
       <text class="eyebrow">MARITIME SILK ROAD · QUANZHOU</text>
       <text class="title">海丝智游 · 泉州</text>
       <text class="lead">循着宋元海洋商贸的足迹，认识泉州的世界遗产点。</text>
@@ -229,6 +230,10 @@ function openDetail(item) {
   uni.navigateTo({ url: `/pages/detail/detail?id=${item.id}` })
 }
 
+function openMine() {
+  uni.navigateTo({ url: '/pages/mine/mine' })
+}
+
 onReachBottom(() => {
   loadMore()
 })
@@ -250,9 +255,22 @@ onMounted(() => {
 }
 
 .hero {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+}
+
+.me-entry {
+  position: absolute;
+  top: 8px;
+  right: 0;
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0b3c5d;
+  font-size: 13px;
+  box-shadow: 0 6px 20px rgba(11, 60, 93, 0.06);
 }
 
 .brand-mark {
