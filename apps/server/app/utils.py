@@ -55,3 +55,34 @@ def require_fields(data: dict, fields: list[str]) -> None:
             errors.append({"field": field, "message": "不能为空"})
     if errors:
         raise BizError(400, "参数错误", errors=errors)
+
+
+def parse_int(
+    value: Any,
+    field: str,
+    default: int | None,
+    *,
+    min_val: int,
+    max_val: int,
+) -> int | None:
+    """解析整数字符串/数字；空值回退 default，非法或越界抛 BizError(400)。
+
+    查询参数通常以字符串到达，这里统一转换成 int；错误里带 field，前端可定位。
+    """
+    if value is None or value == "":
+        return default
+    try:
+        number = int(value)
+    except (TypeError, ValueError) as exc:
+        raise BizError(
+            400,
+            "参数错误",
+            errors=[{"field": field, "message": "必须是整数"}],
+        ) from exc
+    if not (min_val <= number <= max_val):
+        raise BizError(
+            400,
+            "参数错误",
+            errors=[{"field": field, "message": f"须在 {min_val}—{max_val} 之间"}],
+        )
+    return number

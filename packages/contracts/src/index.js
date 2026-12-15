@@ -15,5 +15,15 @@ export const API = {
   // POST /api/admin/logout：退出登录。使用端：管理端 src/api/index.js 的退出请求。
   adminLogout: '/admin/logout',
   // PUT /api/admin/me/password：修改当前管理员密码。使用端：管理端 src/api/index.js 的改密请求。
-  adminPassword: '/admin/me/password'
+  adminPassword: '/admin/me/password',
+  // GET /api/spots：公开景点列表；详情/讲解词用 `${API.spots}/${id}` 拼接。
+  spots: '/spots',
+  // GET /api/spots/filters：用户端筛选栏的类型/区域候选。
+  spotFilters: '/spots/filters',
+  // GET/POST /api/admin/spots：管理端景点列表与新增；动态路径由管理端 api 拼接。
+  adminSpots: '/admin/spots',
+  // GET/POST /api/admin/guides：管理端讲解词列表与新增。
+  adminGuides: '/admin/guides',
+  // POST /api/admin/upload：管理端图片上传（multipart 字段 file）。
+  adminUpload: '/admin/upload'
 }
