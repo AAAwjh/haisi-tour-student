@@ -55,3 +55,63 @@ export function logout() {
 export function changePassword(data) {
   return request.put(API.adminPassword, data)
 }
+
+/**
+ * 景点管理列表（含下架），返回 { list, page, page_size, total }。
+ * @param {{ page: number, page_size: number, keyword?: string, district?: string, category?: string, status?: number|string }} params
+ */
+export function fetchAdminSpots(params) {
+  return request.get(API.adminSpots, { params })
+}
+
+/** 新增景点，返回 { id }。 */
+export function createSpot(data) {
+  return request.post(API.adminSpots, data)
+}
+
+/** 修改景点，返回 { id }。 */
+export function updateSpot(id, data) {
+  return request.put(`${API.adminSpots}/${id}`, data)
+}
+
+/** 删除景点；有关联数据时后端 409，关联计数在 error.data。 */
+export function deleteSpot(id) {
+  return request.delete(`${API.adminSpots}/${id}`)
+}
+
+/** 上下架：status 0|1。 */
+export function changeSpotStatus(id, status) {
+  return request.patch(`${API.adminSpots}/${id}/status`, { status })
+}
+
+/** 修改排序值。 */
+export function changeSpotSort(id, sort_order) {
+  return request.patch(`${API.adminSpots}/${id}/sort`, { sort_order })
+}
+
+/** 上传图片（multipart 字段 file），返回 { url, filename, size }。 */
+export function uploadImage(file) {
+  const form = new FormData()
+  form.append('file', file)
+  return request.post(API.adminUpload, form)
+}
+
+/** 讲解词管理列表（带 spot_name）。 */
+export function fetchAdminGuides(params) {
+  return request.get(API.adminGuides, { params })
+}
+
+/** 新增讲解词，返回 { id }。 */
+export function createGuide(data) {
+  return request.post(API.adminGuides, data)
+}
+
+/** 修改讲解词，返回 { id }。 */
+export function updateGuide(id, data) {
+  return request.put(`${API.adminGuides}/${id}`, data)
+}
+
+/** 删除讲解词。 */
+export function deleteGuide(id) {
+  return request.delete(`${API.adminGuides}/${id}`)
+}

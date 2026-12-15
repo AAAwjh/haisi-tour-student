@@ -151,7 +151,16 @@
 import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowDown, Expand, Fold, Lock, Refresh, SwitchButton } from '@element-plus/icons-vue'
+import {
+  ArrowDown,
+  Document,
+  Expand,
+  Fold,
+  Location,
+  Lock,
+  Refresh,
+  SwitchButton
+} from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
 
 const route = useRoute()
@@ -168,7 +177,10 @@ const avatarText = computed(() => (auth.displayName || '管').slice(0, 1))
  * 加一项需要 path（与 router 里的完整地址一致）、title、icon。
  * icon 是组件对象。menuItems 现在是普通数组，包不包都不代理；将来改成 ref/reactive 时才需要 markRaw。
  */
-const menuItems = []
+const menuItems = [
+  { path: '/spots', title: '景点管理', icon: Location },
+  { path: '/guides', title: '讲解词管理', icon: Document }
+]
 
 // ---------- 顶栏交互 ----------
 function refreshPage() {

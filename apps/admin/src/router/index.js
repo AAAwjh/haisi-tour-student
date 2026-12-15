@@ -31,6 +31,18 @@ const routes = [
         name: 'welcome',
         component: () => import('../views/welcome/WelcomeView.vue'),
         meta: { title: '开始', requiresAuth: true }
+      },
+      {
+        path: 'spots',
+        name: 'spots',
+        component: () => import('../views/spots/SpotsView.vue'),
+        meta: { title: '景点管理', requiresAuth: true }
+      },
+      {
+        path: 'guides',
+        name: 'guides',
+        component: () => import('../views/guides/GuidesView.vue'),
+        meta: { title: '讲解词管理', requiresAuth: true }
       }
     ]
   },
