@@ -17,6 +17,10 @@ export default defineConfig({
   // 子路径部署（如 /admin/）时用 VITE_ADMIN_BASE=/admin/ 构建；默认根路径与开发期一致。
   base: process.env.VITE_ADMIN_BASE || '/',
   plugins: [vue()],
+  optimizeDeps: {
+    // 本地契约包源码随任务更新；不预构建，避免旧缓存让新增 API 常量为 undefined。
+    exclude: ['@haisi/starter-contracts']
+  },
   server: {
     port: 5173,
     // 接口、后端静态资源、上传文件同源转发，页面里可以继续用相对路径

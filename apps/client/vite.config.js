@@ -16,6 +16,10 @@ const uni = typeof uniPlugin === 'function' ? uniPlugin : uniPlugin.default
 
 export default defineConfig({
   plugins: [uni()],
+  optimizeDeps: {
+    // 本地契约包源码随任务更新；不预构建，避免旧缓存让新增 API 常量为 undefined。
+    exclude: ['@haisi/starter-contracts']
+  },
   server: {
     // 与管理端 5173 错开，两个前端可以同时启动。
     port: 5174,
