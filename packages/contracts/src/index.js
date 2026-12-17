@@ -41,5 +41,11 @@ export const API = {
   // GET /api/admin/checkins：管理端打卡筛选分页。
   adminCheckins: '/admin/checkins',
   // GET /api/admin/checkins/export：管理端打卡 CSV 导出（复用筛选、不分页）。
-  adminCheckinsExport: '/admin/checkins/export'
+  adminCheckinsExport: '/admin/checkins/export',
+  // GET /api/ai/welcome?spot_id=：AI 导游欢迎语与快捷问题。
+  aiWelcome: '/ai/welcome',
+  // POST /api/ai/chat：AI 导游流式问答（SSE）。
+  aiChat: '/ai/chat',
+  // GET /api/admin/ai-logs：管理端 AI 问答日志；详情/差评用 `${API.adminAiLogs}/${id}...` 拼接。
+  adminAiLogs: '/admin/ai-logs'
 }
