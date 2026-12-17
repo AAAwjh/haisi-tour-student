@@ -23,9 +23,15 @@ const routes = [
     // 登录后的统一外壳；子路由在这里追加，守卫用 matched 一并读取父级的 requiresAuth。
     path: '/',
     component: AdminLayout,
-    redirect: '/welcome',
+    redirect: '/dashboard',
     meta: { requiresAuth: true },
     children: [
+      {
+        path: 'dashboard',
+        name: 'dashboard',
+        component: () => import('../views/dashboard/DashboardView.vue'),
+        meta: { title: '数据看板', requiresAuth: true }
+      },
       {
         path: 'welcome',
         name: 'welcome',
@@ -103,7 +109,7 @@ router.beforeEach(async (to) => {
 
   // 公开页直接放行；但已登录还去登录页没有意义，送回起点页。
   if (to.meta.public) {
-    if (to.name === 'login' && auth.token) return { name: 'welcome' }
+    if (to.name === 'login' && auth.token) return { name: 'dashboard' }
     return true
   }
 

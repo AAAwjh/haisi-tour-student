@@ -1,4 +1,4 @@
-﻿<!--
+<!--
   LoginView.vue：管理员登录页。
 
   职责：收集用户名/密码、调用 auth store 登录、按 redirect 参数回到原页面，
@@ -6,7 +6,7 @@
   依赖：stores/auth.js、Element Plus 表单与提示、router 的查询参数。
   被谁依赖：router 中 path 为 /login 的公开路由。
 
-  扩展注意：登录后落到哪个页面由 resolveRedirect 决定，默认 /welcome；
+  扩展注意：登录后落到哪个页面由 resolveRedirect 决定，默认 /dashboard；
   新增的登录后校验（验证码、角色分流等）应改这里与 store，而不是在页面里直接调 axios。
 -->
 <template>
@@ -131,7 +131,7 @@ const rules = {
 /**
  * 计算登录成功后要去的位置。
  * 只接受站内绝对路径：挡掉 //example.com 这类协议相对地址，避免登录后被带去外站；
- * 也挡掉 /login 自身，避免跳回登录页形成循环。其余情况一律回 /welcome。
+ * 也挡掉 /login 自身，避免跳回登录页形成循环。其余情况一律回 /dashboard。
  * @returns {string} 可直接传给 router.replace 的路径
  */
 function resolveRedirect() {
@@ -144,7 +144,7 @@ function resolveRedirect() {
   ) {
     return redirect
   }
-  return '/welcome'
+  return '/dashboard'
 }
 
 /**
@@ -392,5 +392,4 @@ async function submit() {
   font-size: 11px;
 }
 </style>
-
 

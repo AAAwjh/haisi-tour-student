@@ -30,9 +30,9 @@ import { useAuthStore } from '../../stores/auth'
 const router = useRouter()
 const auth = useAuthStore()
 
-// 有 token 回起点页，没 token 回登录页：404 是公开页，两种状态都可能进来。
+// 有 token 回看板页，没 token 回登录页：404 是公开页，两种状态都可能进来。
 // replace 是为了不把错误地址留在历史记录里。
 function goHome() {
-  router.replace(auth.token ? '/welcome' : '/login')
+  router.replace(auth.token ? '/dashboard' : '/login')
 }
 </script>

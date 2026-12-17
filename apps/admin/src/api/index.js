@@ -150,3 +150,12 @@ export function fetchAdminAiLogDetail(id) {
 export function markAiLogBad(id, isBad) {
   return request.patch(`${API.adminAiLogs}/${id}/bad`, { is_bad: isBad })
 }
+
+/**
+ * 管理端运营数据看板（只读聚合）。
+ * suppressError: 页面用内联错误态承载失败提示，避免再弹一条全局 toast。
+ * @returns {Promise<object>} { overview, checkin_trend, top_checkin_spots, top_favorite_spots, recent_checkins }
+ */
+export function fetchAdminDashboard() {
+  return request.get(API.adminDashboard, { suppressError: true })
+}

@@ -3,7 +3,7 @@
 
   职责：侧边栏（品牌、菜单、收起）、顶栏（面包屑、刷新、账号菜单）、内容出口，
   以及修改密码弹窗与退出登录。
-  依赖：router 的 /welcome 与后续子路由、stores/auth.js、Element Plus 菜单/弹窗/表单、样式变量。
+  依赖：router 的 /dashboard 与后续子路由、stores/auth.js、Element Plus 菜单/弹窗/表单、样式变量。
   被谁依赖：router/index.js 把它挂到 / 路由上，所有 requiresAuth 的子页面都渲染在它的 router-view 里。
 
   扩展注意：新页面的菜单加在 script 里的 menuItems（当前为空数组），
@@ -68,8 +68,8 @@
             <el-icon><component :is="collapsed ? Expand : Fold" /></el-icon>
           </button>
           <el-breadcrumb separator="/">
-            <el-breadcrumb-item :to="{ path: '/welcome' }">首页</el-breadcrumb-item>
-            <el-breadcrumb-item v-if="route.path !== '/welcome'">{{ route.meta.title || '页面' }}</el-breadcrumb-item>
+            <el-breadcrumb-item :to="{ path: '/dashboard' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item v-if="route.path !== '/dashboard'">{{ route.meta.title || '页面' }}</el-breadcrumb-item>
           </el-breadcrumb>
         </div>
 
@@ -155,6 +155,7 @@ import {
   ArrowDown,
   Calendar,
   ChatDotRound,
+  DataAnalysis,
   Document,
   Expand,
   Fold,
@@ -181,6 +182,7 @@ const avatarText = computed(() => (auth.displayName || '管').slice(0, 1))
  * icon 是组件对象。menuItems 现在是普通数组，包不包都不代理；将来改成 ref/reactive 时才需要 markRaw。
  */
 const menuItems = [
+  { path: '/dashboard', title: '数据看板', icon: DataAnalysis },
   { path: '/spots', title: '景点管理', icon: Location },
   { path: '/guides', title: '讲解词管理', icon: Document },
   { path: '/users', title: '用户管理', icon: User },

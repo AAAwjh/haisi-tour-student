@@ -30,9 +30,9 @@ import { useAuthStore } from '../../stores/auth'
 const router = useRouter()
 const auth = useAuthStore()
 
-// 有 token 回起点页，没 token 回登录页：403 可能出现在登录态失效之后。
+// 有 token 回看板页，没 token 回登录页：403 可能出现在登录态失效之后。
 // 用 replace 而不是 push，避免用户点浏览器后退又回到错误页。
 function goHome() {
-  router.replace(auth.token ? '/welcome' : '/login')
+  router.replace(auth.token ? '/dashboard' : '/login')
 }
 </script>
