@@ -1,0 +1,78 @@
+任务五 · 验收、自动化检查与答辩材料验证记录
+日期：2026-12-17
+环境：Windows / MySQL 8.4（D:\tools 启动，3306）/ Python 3.12 / Node + npm；仓库 main 分支
+
+一、自动化检查（MySQL 已启动）
+1) 后端全量测试
+   命令：uv run pytest -rxXs
+   结果：38 passed in 5.46s，0 skipped（退出码 0）
+   分布：
+   - test_ai_features.py        7
+   - test_core.py               4
+   - test_db_transaction.py     5
+   - test_spots.py              7
+   - test_task3_units.py        2
+   - test_task4_units.py        3
+   - test_upload.py             3
+   - test_user_features.py      7
+2) 代码规范
+   命令：uv run ruff check apps/server/app apps/server/scripts apps/server/tests labs
+   结果：All checks passed!（退出码 0）
+3) 前端构建
+   命令：npm run build（内部依次 npm run build:admin && npm run build:client）
+   结果：管理端 Vite v5.2.8 built in 7.50s；用户端 uni build DONE Build complete.（退出码 0）
+   备注：管理端 index chunk 1,120.09 kB（gzip 371.99 kB），Vite 提示超过 500 kB，不影响构建成功。
+4) 当前环境服务
+   MySQL 3306、后端 5000、管理端 5173、用户端 5174 均在监听；
+   GET /api/health 与任务五审计脚本中的健康检查均为 200、db=ok。
+
+二、安全 8 项与追加安全检查
+原始自动核验输出见同目录 task5-security-audit.txt（脚本为学习包 tools/task5_audit.py；
+运行后临时管理员与上传测试文件均已清理），结论 ALL CHECKS PASSED：
+1) 除 /api/admin/login 外，管理端 21 个受保护“路由 × 方法”无 token 全部 401；
+   /api/admin/login 空 JSON 返回 400（为唯一公开的管理端入口）。
+2) 现有 2 个管理员 password_hash 均为 Werkzeug 随机盐格式；
+   登录响应与 GET /api/admin/me 不包含 password_hash；临时管理员改密后旧密码返回 401、新密码 200。
+3) git ls-files 不含真实 .env（仅 .env.example、客户端 .env.production 等公开模板）；
+   当前本机 AI_API_KEY 真实值在跟踪文件中零命中；管理端/用户端 src 不含
+   AI_API_KEY、JWT_SECRET、DB_PASSWORD 或 sk- 密钥字面值；未跟踪 node_modules/.venv/dist/uploads 文件。
+4) SQL 参数化：静态检查的 f-string SQL 只拼接仓库内固定列/固定条件片段，用户值全部走 %s；
+   动态抽查 public spots keyword="' OR '1'='1" 正常 200 且 total=0，管理员登录用户名注入返回 401。
+5) 上传四道关：空文件 400、空表单 400、伪造图片 415、非法扩展 415、扩展名与魔数不一致 415、
+   超限 413（upload_max_mb+1 字节）；拒绝后 uploads 文件数前后一致（0 → 0，无残留）。
+6) 打卡距离与半径由后端重算，半径读 .env 的 CHECKIN_RADIUS_M（当前 500）；
+   任务三 5 场景实测与 test_user_features 覆盖近点 200、远点 400 带距离/半径。
+7) CSV：文件前 3 字节 EF BB BF，表头中文解析正常，昵称 =1+1 实际值为 '=1+1（前置单引号）；
+   任务三证据 docs/附件/task3-checkins.csv、task3-verification.txt。
+8) 删除有讲解词/收藏/打卡/问答关联的景点返回 409（test_delete_spot_with_guides_returns_409），
+   避免级联静默删数据。
+追加核验：
+- 管理端 auth store 的 logout() 与 changePassword() 均调用 clearAuth()，清理 TOKEN_KEY 与 ADMIN_KEY；
+  管理端 `logout` API 返回 {logged_out:true}。
+- 本机 .env 不被 Git 跟踪；JWT_SECRET、DB_PASSWORD 仍为脚手架本地默认值（不作为真实生产密钥使用），
+  上线前应改为独立随机密钥；AI_API_KEY 已在本机 .env 配置，未提交任何位置。
+- docs/04 与截图中的设备号均为脱敏格式（例如 3f2a****9c1b），不含真实密钥、管理员密码或完整设备号。
+
+三、任务五最终冒烟与录屏验证
+- H5（390×844）真实驱动：首页可滚动、景点详情可打开、AI 页完成一轮回答（396 字、无 inline 错误）；
+  管理端（1600×900）真实读取 10 条 AI 日志并打开第 35 条详情；录制过程中 pageErrors 为空。
+- 录屏产生的临时设备用户与 1 条 AI 日志已清理；最终库内 user=2、chat_log=10（id 26—35）、
+  scenic_spot=10、guide_text=12，管理员=2，主演示设备仍为 3f2a****9c1b。
+- 录屏主文件 docs/附件/task5-backup-demo.mp4：1280×720、H.264 High、30 fps、37.60 s、无声；含标题/章节卡、
+  用户端首页→详情→AI 流式回答、管理端问答列表→详情。源录制方式为 CDP 真实页面截帧 + 本地 ffmpeg 编码。
+- PPT docs/附件/task5-defense.pptx：10 页、16:9，含逐页演讲者备注；已用 LibreOffice 渲染全部页面并逐页检查版面。
+
+四、任务五真实缺陷与文档修正
+- BUG-01（Vite 预构建缓存导致 /api/undefined 404）与 BUG-02（uni-h5 主动停止产生未捕获 AbortError）
+  详见 docs/04-交付手册.md 第 6 节；两条均在最终版本回归，且脚本测试与 H5 实测均有记录。
+- 验收时更正一处旧文档表述：docs/04 第 4 节与 task3-verification.txt 以前写“本机未安装 Microsoft Excel/WPS”，
+  实际检测到 Office16（x86）安装目录，但 Excel COM 自动化调用报类型库加载失败（TYPE_E_CANTLOADLIBRARY），
+  故改为“COM 自动化不可用，未能完成 Excel GUI 打开实测”；CSV 的 BOM 与防公式转义仍由 BOM 字节、
+  csv.reader 解析和自动化测试确认，不影响该项结论。
+- 原有 MySQL 未启动导致 skipped 的问题在本轮已确保启动后重跑：38 passed、0 skipped。
+
+五、答辩材料
+- 演示 PPT：docs/附件/task5-defense.pptx
+- 备用录屏：docs/附件/task5-backup-demo.mp4（无声，约 38 秒，演示主流程；完整证据见 PPT/手册）
+- 答辩与演示脚本：docs/附件/task5-demo-script.md
+- 本文件与 task5-security-audit.txt 为任务五验收证据；文档/证据提交见 Git 历史。

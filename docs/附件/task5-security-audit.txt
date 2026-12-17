@@ -1,0 +1,70 @@
+任务五 · 安全与验收自动核验原始输出
+日期：2026-12-17
+范围：管理端路由鉴权枚举、密码哈希与响应字段、临时管理员改密、上传四道关与拒绝后无残留、SQL 注入字符串抽查、Git/前端密钥扫描。
+来源：本组学习包安全审计脚本（本地 tools/task5_audit.py；使用 MySQL 与 Flask test client，运行后临时管理员和上传测试均已清理）。
+结论：脚本退出码 0，ALL CHECKS PASSED（见文末）。
+
+PASS | 健康检查 /api/health 返回 200 且 db=ok
+
+--- 1. 管理端路由鉴权（无 token） ---
+PASS | 401 GET /api/admin/me
+PASS | 401 POST /api/admin/logout
+PASS | 401 PUT /api/admin/me/password
+PASS | 401 GET /api/admin/spots
+PASS | 401 POST /api/admin/spots
+PASS | 401 PUT /api/admin/spots/1
+PASS | 401 DELETE /api/admin/spots/1
+PASS | 401 PATCH /api/admin/spots/1/status
+PASS | 401 PATCH /api/admin/spots/1/sort
+PASS | 401 GET /api/admin/guides
+PASS | 401 POST /api/admin/guides
+PASS | 401 PUT /api/admin/guides/1
+PASS | 401 DELETE /api/admin/guides/1
+PASS | 401 POST /api/admin/upload
+PASS | 401 GET /api/admin/users
+PASS | 401 PATCH /api/admin/users/1/status
+PASS | 401 GET /api/admin/checkins
+PASS | 401 GET /api/admin/checkins/export
+PASS | 401 GET /api/admin/ai-logs
+PASS | 401 GET /api/admin/ai-logs/1
+PASS | 401 PATCH /api/admin/ai-logs/1/bad
+PASS | 管理端受保护路由方法数=21 全部无 token 返回 401
+PASS | 登录接口是唯一公开 /api/admin 路由（空 JSON 不返回 401） | 实际 400
+
+--- 2. 管理员密码哈希与登录/me ---
+PASS | 现有管理员数=2，password_hash 均为 Werkzeug 随机盐格式
+PASS | 临时管理员登录成功 | HTTP 200
+PASS | 登录响应不含 password_hash | admin keys=['id', 'name', 'status', 'username']
+PASS | GET /api/admin/me 200 且不回传 password_hash | HTTP 200
+PASS | 管理员错误密码返回 401
+PASS | POST /api/admin/logout 200 且 logged_out=true
+
+--- 5. 上传四道关与失败后无残留文件 ---
+PASS | 上传空文件返回 400 | 实际 400
+PASS | 上传伪造图片返回 415 | 实际 415
+PASS | 上传非法扩展名返回 415 | 实际 415
+PASS | 上传扩展名与魔数不一致返回 415 | 实际 415
+PASS | 上传超限返回 413 | 实际 413
+PASS | 上传无 file 字段返回 400 | 实际 400
+PASS | 被拒绝的上传没有在 uploads 留下新文件 | before=0 after=0
+
+--- 6. 管理员改密与退出 ---
+PASS | PUT /api/admin/me/password 成功
+PASS | 改密后旧密码登录 401
+PASS | 改密后新密码登录 200
+
+--- 4. SQL 参数化动态抽查 ---
+PASS | 公开景点 keyword 携带 ' OR '1'='1 时仍正常 200 且不返回全部景点 | HTTP 200, total=0
+PASS | 管理员登录用户名注入字符串返回 401
+
+临时管理员已清理（id=128）
+
+--- 3. Git / 前端源码密钥扫描 ---
+PASS | git ls-files 中没有 apps/server/.env 等真实 .env 文件 | env 相关跟踪文件=['apps/admin/.env.example', 'apps/client/.env.example', 'apps/client/.env.production', 'apps/server/.env.example']
+PASS | 管理端/用户端 src 无 AI_API_KEY、JWT_SECRET、DB_PASSWORD 或 sk- 密钥字面值 | []
+PASS | 已跟踪文件中未发现本机 .env 的真实 AI/JWT/DB 密钥值 | 已扫描 AI_API_KEY（JWT/DB 为脚手架默认值）
+PASS | git ls-files 未跟踪 node_modules/.venv/dist 或以图片形式上传的 uploads 文件 | []
+PASS | 管理端 logout/changePassword 走 clearAuth 清理本地 token 与 admin 缓存
+
+=== 审计结果 ===
+ALL CHECKS PASSED
