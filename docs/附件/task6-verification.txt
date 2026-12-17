@@ -1,0 +1,49 @@
+选做拓展（任务六）· 管理端运营数据看板验收记录
+日期：2026-12-17
+说明：课程任务一至五之外的选做拓展，接在任务五验收之后；不改 0001_core.sql，不新增表、迁移或依赖。
+代码提交：后端聚合与测试 23675b2；管理端页面与默认首页 757e0d3。
+
+一、实现
+- 管理端默认首页为 /dashboard，菜单第一项为“数据看板”；原 /welcome 保留为脚手架自检说明页。
+  登录默认落点、根路由、面包屑、403/404 返回路径同步指向看板。
+- 接口 GET /api/admin/dashboard（Bearer）；只读 SELECT，无写操作；前端通过契约 API.adminDashboard 调用。
+- 响应 data 含 overview（用户总数/正常用户、景点总数/上架数、讲解词、收藏、打卡、AI 问答、AI 异常、AI 差评）、
+  checkin_trend（近 7 天，缺日补 0）、top_checkin_spots（≤5）、top_favorite_spots（≤5）、recent_checkins（≤5）。
+- 文件：apps/server/app/repositories/dashboard.py、apps/server/app/api/admin_dashboard.py；
+  apps/admin/src/views/dashboard/DashboardView.vue、api/index.js、router/index.js、layouts/AdminLayout.vue；
+  packages/contracts/src/index.js；apps/server/tests/test_dashboard.py。
+- 可视化：8 个指标卡、7 天 CSS 柱状趋势、打卡/收藏 TOP5 条形排行、最近打卡列表；未引入图表库。
+  空数据与请求失败有单独状态；看板页面不提供任何写操作。
+- 统计口径：排行仅列有对应记录的景点，按记录数降序、再按 sort_order/id 稳定排序；
+  趋势按服务器本地日期（含今天）；AI 异常 = error_msg 非空；AI 差评 = is_bad=1。
+
+二、验证结果（当前最终版本）
+1) uv run pytest -rxXs：41 passed，0 skipped（collected 41；任务五原有 38 条全部保留，新增 test_dashboard 3 条）。
+   分布：test_ai_features 7、test_core 4、test_dashboard 3、test_db_transaction 5、test_spots 7、
+   test_task3_units 2、test_task4_units 3、test_upload 3、test_user_features 7。
+   新增用例覆盖：无 token 401；overview 与直接 SQL 计数一致、7 天日期连续、排行降序且 ≤5、最近打卡字段；
+   通过真实 API 新增收藏与打卡后，总览 +1、当日趋势 +1、最近打卡首条为新增景点。
+2) uv run ruff check apps/server/app apps/server/scripts apps/server/tests labs：All checks passed!（退出码 0）
+3) npm run build：管理端与用户端均通过（退出码 0）。
+4) 真实浏览器（1440×1300，Chrome headless）：通过管理员 API 登录并写入登录态后进入 /dashboard，8 个 KPI、7 天趋势、打卡 TOP5
+   （洛阳桥 2、六胜塔 1）、收藏 TOP5（洛阳桥 2、六胜塔 1）、最近打卡 3 条正确显示；内容区滚动高度=可视高度=1236；
+   截图 docs/附件/task6-dashboard.png；浏览器 Console/Network 错误仅为脚手架原有 favicon.ico 404。
+5) 最终安全审计：22 个管理端受保护“路由×方法”无 token 全部 401（任务五为 21，新增 GET /api/admin/dashboard）；
+   鉴权、密码哈希、上传无残留、SQL 注入抽查、Git/前端密钥扫描等其余检查仍全部 PASS；
+   原始输出见 docs/附件/task6-security-audit.txt；运行后临时管理员与临时数据已清理。
+6) 数据状态：不改写业务数据；测试临时数据均清理。最终 users=2（正常 1、停用 1）、admins=2、
+   scenic_spot=10（上架 10）、guide_text=12、favorite=3、checkin=3、chat_log=10（异常 0、差评 0）。
+   截图中的指标与库内计数一致，主演示设备原有 10 条 AI 日志（26—35）未变化。
+7) 首页路由改动：脚手架原 /welcome 仍保留（脚手架自检说明页），默认入口与登录回退改为 /dashboard；
+   新页面、菜单、契约与 API 均纳入两端构建。
+8) 答辩材料同步：docs/附件/task5-defense.pptx 为 11 页（前 10 页任务五主线 + 第 11 页选做附录
+   “管理端运营数据看板”），主线计数更新为 41 passed / 22 个受保护方法；已用 LibreOffice 渲染复核变更页
+   2、7、8、9、10、11；task5-demo-script.md 的管理端演示 B 加入“登录默认看板→AI 日志”并调整为约 45 秒；
+   备用录屏仍为任务五核心流程（37.6 秒、不含看板），手册第 8 节已注明。
+
+三、与任务五证据的关系
+- docs/附件/task5-verification.txt 与 task5-security-audit.txt 是任务五时点记录（38 passed、21 个受保护方法）；
+  本文件是选做拓展后的最终状态（41 passed、22 个受保护方法）。
+- docs/04 第 3 节新增选做拓展接口状态；第 6 节写明任务五基线与选做后总数；第 7 节追加选做记录；
+  第 8 节补充实现项、新增接口与依赖说明。
+- 没有业务表变更，也没有新增第三方依赖；只读看板不会影响主演示设备的 10 条 AI 日志、3 条收藏与 3 条打卡。
