@@ -135,3 +135,18 @@ export function fetchAdminCheckins(params) {
 export function exportAdminCheckins(params) {
   return request.get(API.adminCheckinsExport, { params, responseType: 'blob' })
 }
+
+/** 管理端 AI 问答日志分页（支持景点、差评状态与关键词筛选）。 */
+export function fetchAdminAiLogs(params) {
+  return request.get(API.adminAiLogs, { params })
+}
+
+/** 管理端 AI 问答日志详情（含 provider、model 与 error_msg）。 */
+export function fetchAdminAiLogDetail(id) {
+  return request.get(`${API.adminAiLogs}/${id}`)
+}
+
+/** 标记/取消差评：isBad 为 true 或 false。 */
+export function markAiLogBad(id, isBad) {
+  return request.patch(`${API.adminAiLogs}/${id}/bad`, { is_bad: isBad })
+}

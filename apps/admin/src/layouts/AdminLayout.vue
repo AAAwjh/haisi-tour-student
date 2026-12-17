@@ -154,6 +154,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   ArrowDown,
   Calendar,
+  ChatDotRound,
   Document,
   Expand,
   Fold,
@@ -183,7 +184,8 @@ const menuItems = [
   { path: '/spots', title: '景点管理', icon: Location },
   { path: '/guides', title: '讲解词管理', icon: Document },
   { path: '/users', title: '用户管理', icon: User },
-  { path: '/checkins', title: '打卡记录', icon: Calendar }
+  { path: '/checkins', title: '打卡记录', icon: Calendar },
+  { path: '/ai-logs', title: 'AI 问答', icon: ChatDotRound }
 ]
 
 // ---------- 顶栏交互 ----------

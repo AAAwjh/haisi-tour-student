@@ -55,6 +55,12 @@ const routes = [
         name: 'checkins',
         component: () => import('../views/checkins/CheckinsView.vue'),
         meta: { title: '打卡记录', requiresAuth: true }
+      },
+      {
+        path: 'ai-logs',
+        name: 'ai-logs',
+        component: () => import('../views/ai/AiLogsView.vue'),
+        meta: { title: 'AI 问答', requiresAuth: true }
       }
     ]
   },
