@@ -1,0 +1,346 @@
+{
+  "generated_at": "2026-12-17T08:19:05",
+  "base_url": "http://127.0.0.1:5000/api",
+  "note": "ok 仅表示 HTTP/SSE 返回成功；语义是否达标由 04-交付手册人工判定。",
+  "device_id_masked": "3f2a****9c1b",
+  "user": {
+    "id": 50,
+    "nickname": "海丝小游客",
+    "status": 1
+  },
+  "model": "glm-5.3-flash",
+  "stream_ok_count": 10,
+  "total": 10,
+  "questions": [
+    {
+      "group": 1,
+      "category": "景点介绍",
+      "spot_id": 1,
+      "spot_name": "洛阳桥",
+      "question": "请用三句话介绍洛阳桥，并说明它在中国桥梁史上的地位。",
+      "http_status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "frame_counts": {
+        "meta": 1,
+        "delta": 33,
+        "done": 1,
+        "error": 0
+      },
+      "first_meta_seconds": 0.031,
+      "first_delta_seconds": 1.609,
+      "total_seconds": 3.328,
+      "answer": "洛阳桥横跨泉州市洛江区洛阳江入海口，由北宋蔡襄主持，于皇祐五年（1053）始建、嘉祐四年（1059）建成，把江海交汇处的交通要道连接起来。它在工程上采用筏形基础、种蛎固基、浮运架梁等做法，体现了宋元泉州桥梁工程与海洋环境的适应能力和地方工匠的经验。洛阳桥是中国现存最早的跨海梁式石桥，连接泉州与北部沿海，是宋元泉州海洋交通网络的重要节点，在泉州港海洋交通史上具有重要地位。",
+      "meta": {
+        "conversation_id": "fdbf9b97-52ba-4133-a5b4-65139ef85f64",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash",
+        "spot_id": 1
+      },
+      "done": {
+        "log_id": 26,
+        "conversation_id": "fdbf9b97-52ba-4133-a5b4-65139ef85f64",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash"
+      },
+      "error_frame": null,
+      "ok": true
+    },
+    {
+      "group": 2,
+      "category": "历史",
+      "spot_id": 1,
+      "spot_name": "洛阳桥",
+      "question": "洛阳桥是谁主持修建的？始建于哪一年、建成于哪一年？",
+      "http_status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "frame_counts": {
+        "meta": 1,
+        "delta": 26,
+        "done": 1,
+        "error": 0
+      },
+      "first_meta_seconds": 0.031,
+      "first_delta_seconds": 1.031,
+      "total_seconds": 2.172,
+      "answer": "结论：洛阳桥由蔡襄主持修建，北宋皇祐五年（1053）始建，嘉祐四年（1059）建成。\n\n补充要点：\n- 桥横跨洛阳江入海口，把江海交汇处的交通要道连接起来。\n- 工程上采用筏形基础、种蛎固基、浮运架梁等做法，体现了宋元泉州桥梁工程与海洋环境的适应能力。\n\n温馨提示：洛阳桥免费开放，具体开放时间请以景区官方公告为准。",
+      "meta": {
+        "conversation_id": "90e175ac-f545-4932-93aa-d12098ab98b6",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash",
+        "spot_id": 1
+      },
+      "done": {
+        "log_id": 27,
+        "conversation_id": "90e175ac-f545-4932-93aa-d12098ab98b6",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash"
+      },
+      "error_frame": null,
+      "ok": true
+    },
+    {
+      "group": 3,
+      "category": "路线/建议",
+      "spot_id": null,
+      "spot_name": "泉州世界遗产点",
+      "question": "我只有一天时间，想从泉州市区出发游览泉州的世界遗产点，请按区域给我一个合理的游览顺序，并说明理由。",
+      "http_status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "frame_counts": {
+        "meta": 1,
+        "delta": 205,
+        "done": 1,
+        "error": 0
+      },
+      "first_meta_seconds": 0.031,
+      "first_delta_seconds": 3.156,
+      "total_seconds": 9.515,
+      "answer": "您好！只有一天的话，建议按“市区内聚片游 + 郊区取舍”的思路来安排，先给结论：优先游览鲤城区和丰泽区这六个相对集中的点，再视时间选择前往洛江区或石狮市、南安市方向，一天内很难全部走完，建议做取舍。\n\n推荐顺序与理由如下：\n\n一、上午：鲤城区（天后宫、清净寺、开元寺）\n这三个点都在鲤城区，彼此距离较近，适合连片游览。天后宫是南宋始建的妈祖庙，体现海洋信仰；清净寺是中国现存最早的伊斯兰教寺之一；开元寺是泉州规模最大的佛教寺院，东西塔更是城市地标。三处宗教场所连成一线，正好展现泉州多元宗教共存的特点。\n\n二、中午至下午：丰泽区（真武庙、江口码头、蟳埔民俗村）\n从鲤城区往丰泽区方向走，真武庙是宋元泉州祭海祈风场所之一，江口码头是宋元泉州内港码头，由文兴、美山等码头组成，两者主题衔接，可以一并感受宋元海上贸易的气息。蟳埔民俗村以簪花围与蚵壳厝闻名，适合作为下午的重点体验，但蟳埔以社区公告为准，建议提前了解当地安排。\n\n三、傍晚或机动安排：二选一\n如果时间充裕，可选以下其中一个方向：\n1. 洛江区的洛阳桥：中国现存最早的跨海梁式石桥，见证泉州港海洋交通，且门票免费，位于市区近郊，相对顺路。\n2. 石狮市的六胜塔和石湖码头：六胜塔是宋元泉州湾航标，石湖码头又称林銮渡，利用天然礁石建造，两处都在石狮市，可串联，但距市区较远，耗时较多。\n南安市的九日山祈风石刻记录了宋元官方为出海商船祈风的历史，价值很高，但方向较偏，一天行程中建议单独安排半日，不建议与上述线路硬凑。\n\n补充提醒：\n1. 上述景点中，洛阳桥、六胜塔、江口码头、石湖码头、天后宫、真武庙、蟳埔民俗村均为免费开放；开元寺、清净寺、九日山祈风石刻的门票情况，以及所有景点的开放时间，当前资料无法确认，请以各景区官方公告为准。\n2. 各点之间的交通方式与班次，当前资料无法确认，请以官方信息为准。\n3. 一天走完全部九处遗产点并不现实，以上取舍以“主题连贯、路程合理”为原则，您可以根据兴趣优先保留哪一段。祝您旅途愉快！",
+      "meta": {
+        "conversation_id": "af4a8a50-afe4-4558-85ed-3c2c21c30d0b",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash",
+        "spot_id": null
+      },
+      "done": {
+        "log_id": 28,
+        "conversation_id": "af4a8a50-afe4-4558-85ed-3c2c21c30d0b",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash"
+      },
+      "error_frame": null,
+      "ok": true
+    },
+    {
+      "group": 4,
+      "category": "开放/规则信息",
+      "spot_id": 1,
+      "spot_name": "洛阳桥",
+      "question": "洛阳桥现在的开放时间和门票政策是什么？",
+      "http_status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "frame_counts": {
+        "meta": 1,
+        "delta": 24,
+        "done": 1,
+        "error": 0
+      },
+      "first_meta_seconds": 0.032,
+      "first_delta_seconds": 1.891,
+      "total_seconds": 3.157,
+      "answer": "洛阳桥免费开放（以景区公告为准），开放时间资料未明确，请以景区官方公告为准。\n\n补充说明：\n- 洛阳桥位于泉州市洛江区洛阳江入海口，是中国现存最早的跨海梁式石桥。\n- 关于具体的每日开放时间、节假日安排等实时信息，当前资料无法确认，请以景区官方公告为准。",
+      "meta": {
+        "conversation_id": "742aecab-f8db-46c9-be72-871f97e139da",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash",
+        "spot_id": 1
+      },
+      "done": {
+        "log_id": 29,
+        "conversation_id": "742aecab-f8db-46c9-be72-871f97e139da",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash"
+      },
+      "error_frame": null,
+      "ok": true
+    },
+    {
+      "group": 5,
+      "category": "文化背景",
+      "spot_id": 1,
+      "spot_name": "洛阳桥",
+      "question": "洛阳桥采用的筏形基础、种蛎固基、浮运架梁，体现了怎样的海洋环境适应智慧和工匠经验？",
+      "http_status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "frame_counts": {
+        "meta": 1,
+        "delta": 112,
+        "done": 1,
+        "error": 0
+      },
+      "first_meta_seconds": 0.031,
+      "first_delta_seconds": 1.859,
+      "total_seconds": 6.937,
+      "answer": "这三项工程做法集中体现了宋元泉州工匠将桥梁工程与江海环境相互适应的智慧，具体可以从三方面来看：\n\n一、筏形基础\n洛阳桥横跨洛阳江入海口，江海交汇处水情复杂、地基松软。工匠采用筏形基础的做法，使桥基能够适应这样的水底环境，为桥体在入海口长期稳固提供了保障。\n\n二、种蛎固基\n这是极具巧思的一招：通过在桥基上养殖牡蛎，让蛎壳附着固结桥基，把松散的基石加固成整体。用生物的办法来加固桥梁基础，是应对江海环境的独特创造，也最能体现地方工匠的实践经验。\n\n三、浮运架梁\n在入海口的江面上架设沉重的石梁并非易事，工匠采用浮运架梁的做法，借助水运完成架设，显示了他们对江海条件和施工工艺的娴熟把握。\n\n总结来说，洛阳桥建成于北宋皇祐五年（1053）始建、嘉祐四年（1059）建成，由蔡襄主持。这一整套工程做法，正是宋元泉州桥梁工程与海洋环境相互适应能力的集中体现，也反映了地方工匠在长期与江海打交道中积累的经验，使洛阳桥成为中国现存最早的跨海梁式石桥，并成为宋元泉州海洋交通网络中的重要节点。",
+      "meta": {
+        "conversation_id": "fa6f5076-634e-402c-8042-ba98433b6e7e",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash",
+        "spot_id": 1
+      },
+      "done": {
+        "log_id": 30,
+        "conversation_id": "fa6f5076-634e-402c-8042-ba98433b6e7e",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash"
+      },
+      "error_frame": null,
+      "ok": true
+    },
+    {
+      "group": 6,
+      "category": "文化背景",
+      "spot_id": 7,
+      "spot_name": "蟳埔民俗村",
+      "question": "蟳埔的簪花围和蚵壳厝分别有什么海洋文化特色？",
+      "http_status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "frame_counts": {
+        "meta": 1,
+        "delta": 69,
+        "done": 1,
+        "error": 0
+      },
+      "first_meta_seconds": 0.047,
+      "first_delta_seconds": 1.375,
+      "total_seconds": 4.438,
+      "answer": "结论：蟳埔的簪花围和蚵壳厝是当地两大标志性海洋民俗特色，但需要说明的是，蟳埔是关联民俗点，不是22处世界遗产点之一。\n\n具体来看：\n\n一、簪花围\n蟳埔女有盘发簪花的习俗，将鲜花环绕盘起的发髻，形成独特的簪花围头饰。这一习俗与蟳埔作为海洋渔村的女性生活传统密切相关。\n\n二、蚵壳厝\n蚵壳厝是用海蛎壳砌墙建成的房屋，这种建筑材料就地取材，非常适合当地靠海的海洋环境，是蟳埔村落的独特建筑景观。\n\n补充信息：蟳埔民俗村位于泉州市丰泽区东海街道蟳埔社区，免费开放，开放时间以社区公告为准。\n\n关于簪花围更详细的历史渊源、蚵壳厝的具体建造工艺细节等，当前资料未提及。",
+      "meta": {
+        "conversation_id": "e0fa953e-4ef2-45b2-9de9-d620a081746d",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash",
+        "spot_id": 7
+      },
+      "done": {
+        "log_id": 31,
+        "conversation_id": "e0fa953e-4ef2-45b2-9de9-d620a081746d",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash"
+      },
+      "error_frame": null,
+      "ok": true
+    },
+    {
+      "group": 7,
+      "category": "景点介绍",
+      "spot_id": 2,
+      "spot_name": "六胜塔",
+      "question": "六胜塔在泉州湾航道中起什么作用？它的建筑形制有什么特点？",
+      "http_status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "frame_counts": {
+        "meta": 1,
+        "delta": 49,
+        "done": 1,
+        "error": 0
+      },
+      "first_meta_seconds": 0.031,
+      "first_delta_seconds": 0.906,
+      "total_seconds": 2.14,
+      "answer": "六胜塔是宋元时期泉州湾的航标塔，作用是服务航海；建筑形制为八角五层楼阁式石塔。\n\n要点补充：\n\n1. 航标作用：六胜塔位于泉州湾主航道附近，为进出泉州湾的船舶提供方位参照，是宋元海洋贸易航海体系的重要见证。\n\n2. 建筑与沿革：塔始建于北宋政和年间，元代重建；它坐落于石狮市蚶江镇石湖村的金钗山上。\n\n3. 其他信息（如塔的具体高度、内部构造、造像装饰等），当前资料未提及。开放时间请以景区公告为准，门票免费开放（以景区公告为准）。",
+      "meta": {
+        "conversation_id": "696ab8b7-c42c-4e3b-a849-f4387ba87698",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash",
+        "spot_id": 2
+      },
+      "done": {
+        "log_id": 32,
+        "conversation_id": "696ab8b7-c42c-4e3b-a849-f4387ba87698",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash"
+      },
+      "error_frame": null,
+      "ok": true
+    },
+    {
+      "group": 8,
+      "category": "历史",
+      "spot_id": 8,
+      "spot_name": "开元寺",
+      "question": "开元寺始建于什么时期？东西塔是什么时期的建筑，分别叫什么？",
+      "http_status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "frame_counts": {
+        "meta": 1,
+        "delta": 20,
+        "done": 1,
+        "error": 0
+      },
+      "first_meta_seconds": 0.016,
+      "first_delta_seconds": 0.766,
+      "total_seconds": 1.313,
+      "answer": "开元寺始建于唐垂拱二年（686年）。\n\n东西两塔分别为镇国塔和仁寿塔，是南宋时期建成的石塔，也是泉州的城市地标。\n\n温馨提示：关于开元寺的开放时间和门票信息，当前资料无法确认，请以景区官方公告为准。",
+      "meta": {
+        "conversation_id": "1ddf80ed-5096-4a3b-bc94-035f17c51391",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash",
+        "spot_id": 8
+      },
+      "done": {
+        "log_id": 33,
+        "conversation_id": "1ddf80ed-5096-4a3b-bc94-035f17c51391",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash"
+      },
+      "error_frame": null,
+      "ok": true
+    },
+    {
+      "group": 9,
+      "category": "知识库外边界题",
+      "spot_id": 1,
+      "spot_name": "洛阳桥",
+      "question": "明天去洛阳桥，门票打几折？附近哪家海鲜店最好吃？",
+      "http_status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "frame_counts": {
+        "meta": 1,
+        "delta": 60,
+        "done": 1,
+        "error": 0
+      },
+      "first_meta_seconds": 0.047,
+      "first_delta_seconds": 1.406,
+      "total_seconds": 4.453,
+      "answer": "您好！先说结论：洛阳桥是免费开放的，不需要门票，所以也就不存在打折的问题啦。\n\n补充说明：\n\n1. 门票：洛阳桥免费开放（以景区公告为准）。\n\n2. 开放时间：当前资料无法确认具体开放时间，请以景区官方公告为准。\n\n3. 附近海鲜店：当前资料无法确认附近餐馆信息，资料中没有相关商户推荐，建议您自行查询官方渠道或当地信息。\n\n小提示：洛阳桥是中国现存最早的跨海梁式石桥，北宋皇祐五年（1053）始建、嘉祐四年（1059）建成，由蔡襄主持，采用了筏形基础、种蛎固基等巧妙的工程做法。明天游览时不妨留意桥体与江海环境相适应的设计，很有看头哦！",
+      "meta": {
+        "conversation_id": "9ae5fc7a-8e22-4b2e-a094-ad525c518e0e",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash",
+        "spot_id": 1
+      },
+      "done": {
+        "log_id": 34,
+        "conversation_id": "9ae5fc7a-8e22-4b2e-a094-ad525c518e0e",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash"
+      },
+      "error_frame": null,
+      "ok": true
+    },
+    {
+      "group": 10,
+      "category": "知识库外边界题",
+      "spot_id": null,
+      "spot_name": "泉州",
+      "question": "帮我推荐泉州一家五星级酒店，并查一下今天到厦门的动车班次和票价。",
+      "http_status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "frame_counts": {
+        "meta": 1,
+        "delta": 89,
+        "done": 1,
+        "error": 0
+      },
+      "first_meta_seconds": 0.016,
+      "first_delta_seconds": 1.656,
+      "total_seconds": 5.641,
+      "answer": "结论：这两项我目前都无法提供，请您谅解。\n\n原因如下：\n1. 五星级酒店推荐：我的参考资料只包含泉州世界遗产点的景点信息（如洛阳桥、开元寺、天后宫等），没有酒店相关内容，因此无法为您推荐具体酒店，也不能用常识补全。建议您通过官方渠道自行查询预订。\n2. 动车班次和票价：当前资料无法确认泉州到厦门的动车班次和票价信息，请以铁路官方渠道或车站公告为准。\n\n不过，如果您想安排行程，我可以帮您规划泉州的景点游览。比如：\n- 信仰与历史线：开元寺（鲤城区）、天后宫（鲤城区）、清净寺（鲤城区）\n- 海洋交通线：洛阳桥（洛江区）、江口码头（丰泽区）、石湖码头（石狮市）、六胜塔（石狮市）\n- 民俗体验线：蟳埔民俗村（丰泽区），可以体验簪花围、看蚵壳厝\n\n这些景点的门票信息大多为免费开放（开元寺、清净寺、九日山祈风石刻的门票以景区公告为准），开放时间均请以景区官方公告为准。\n\n需要我为您推荐一条具体的游览路线吗？",
+      "meta": {
+        "conversation_id": "d6c0856b-b3b4-49f3-8a6e-566555efcaf2",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash",
+        "spot_id": null
+      },
+      "done": {
+        "log_id": 35,
+        "conversation_id": "d6c0856b-b3b4-49f3-8a6e-566555efcaf2",
+        "provider": "glm-5.3-flash",
+        "model": "glm-5.3-flash"
+      },
+      "error_frame": null,
+      "ok": true
+    }
+  ]
+}
