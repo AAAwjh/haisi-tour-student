@@ -47,7 +47,8 @@
    - 前 3 字节：EF BB BF（UTF-8 BOM）；Content-Type 为 text/csv; charset=utf-8
    - 表头：打卡ID, 景点ID, 景点名称, 用户ID, 昵称, 设备标识, 纬度, 经度, 距离(米), 半径(米), 打卡时间
    - 昵称 =1+1 的单元格实际为 '=1+1（前缀单引号）；设备标识为脱敏值
-   - 本机没有 Microsoft Excel/WPS，未做 Excel GUI 打开实测；已用 BOM 字节与 csv.reader 解析确认
+   - 本机虽有 Office16（x86）安装，但 Excel COM 自动化调用报类型库加载失败（TYPE_E_CANTLOADLIBRARY），
+     未做 Excel GUI 打开实测；已用 BOM 字节与 csv.reader 解析确认
      中文正常解码且公式单元格被前置单引号转义
 
 五、自动化测试覆盖
