@@ -47,5 +47,7 @@ export const API = {
   // POST /api/ai/chat：AI 导游流式问答（SSE）。
   aiChat: '/ai/chat',
   // GET /api/admin/ai-logs：管理端 AI 问答日志；详情/差评用 `${API.adminAiLogs}/${id}...` 拼接。
-  adminAiLogs: '/admin/ai-logs'
+  adminAiLogs: '/admin/ai-logs',
+  // GET /api/admin/dashboard：管理端运营看板（只读聚合，含总览、趋势与排行）。
+  adminDashboard: '/admin/dashboard'
 }
