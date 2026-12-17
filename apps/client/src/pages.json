@@ -15,6 +15,12 @@
       }
     },
     {
+      "path": "pages/ai/ai",
+      "style": {
+        "navigationBarTitleText": "AI 导游"
+      }
+    },
+    {
       "path": "pages/mine/mine",
       "style": {
         "navigationBarTitleText": "我的"

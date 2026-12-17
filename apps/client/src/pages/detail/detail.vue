@@ -64,6 +64,9 @@
             <text class="mock-link" @click="checkinAtSpot">定位不可用？用景点坐标模拟打卡（演示）</text>
           </view>
           <text v-if="geoHint" class="geo-hint">{{ geoHint }}</text>
+          <view class="ai-link" @click="openAi">
+            <text>问 AI 导游 →</text>
+          </view>
           <view class="mine-link" @click="openMine">
             <text>我的打卡与收藏 →</text>
           </view>
@@ -134,6 +137,11 @@ function goHome() {
 
 function openMine() {
   uni.navigateTo({ url: '/pages/mine/mine' })
+}
+
+function openAi() {
+  if (!spot.value) return
+  uni.navigateTo({ url: `/pages/ai/ai?spot_id=${spot.value.id}` })
 }
 
 async function toggleFavorite() {
@@ -361,6 +369,15 @@ onLoad((options) => {
   color: #8a5a00;
   font-size: 12px;
   line-height: 1.7;
+}
+
+.ai-link {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid #f0eee7;
+  color: #2a9d8f;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .mine-link {

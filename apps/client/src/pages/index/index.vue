@@ -9,6 +9,7 @@
   <view class="page">
     <view class="hero">
       <view class="brand-mark">海</view>
+      <view class="ai-entry" @click="openAi">AI 导游</view>
       <view class="me-entry" @click="openMine">我的</view>
       <text class="eyebrow">MARITIME SILK ROAD · QUANZHOU</text>
       <text class="title">海丝智游 · 泉州</text>
@@ -234,6 +235,10 @@ function openMine() {
   uni.navigateTo({ url: '/pages/mine/mine' })
 }
 
+function openAi() {
+  uni.navigateTo({ url: '/pages/ai/ai' })
+}
+
 onReachBottom(() => {
   loadMore()
 })
@@ -261,16 +266,26 @@ onMounted(() => {
   align-items: flex-start;
 }
 
-.me-entry {
+.me-entry,
+.ai-entry {
   position: absolute;
   top: 8px;
-  right: 0;
   padding: 7px 15px;
   border-radius: 999px;
-  background: #ffffff;
-  color: #0b3c5d;
   font-size: 13px;
   box-shadow: 0 6px 20px rgba(11, 60, 93, 0.06);
+}
+
+.me-entry {
+  right: 0;
+  background: #ffffff;
+  color: #0b3c5d;
+}
+
+.ai-entry {
+  right: 70px;
+  background: #2a9d8f;
+  color: #ffffff;
 }
 
 .brand-mark {
