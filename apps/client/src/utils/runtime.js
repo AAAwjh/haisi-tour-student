@@ -23,13 +23,16 @@ export const DEFAULT_APP_SERVER = 'http://220.160.33.94:8080'
 const APP_STORAGE_KEY = 'zhiguo_mobile_server_v2'
 
 /**
- * 从查询参数读取移动端后端地址；无效时回退为空串（即普通 H5 相对路径）。
+ * 仅安卓轻量壳可通过查询参数指定后端地址；普通 H5/Node 固定同源，避免被
+ * 伪造链接里的 ?server= 改写到第三方 origin。
  * @param {string} search location.search 形式的查询串
  * @returns {string} 形如 http://192.168.1.10:5000 的 origin，或空串
  */
 export function getRuntimeServerBase(
   search = typeof window !== 'undefined' ? window.location.search : ''
 ) {
+  // 普通浏览器 H5 没有原生桥接对象：忽略 ?server=，继续使用同源 /api 与 /static。
+  if (typeof window === 'undefined' || !window.ZhiguoNative) return ''
   try {
     return normalizeServerBase(new URLSearchParams(search || '').get('server'))
   } catch {
