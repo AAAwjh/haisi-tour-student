@@ -17,15 +17,15 @@
     </view>
 
     <view v-else-if="spot">
-      <image v-if="spot.image" class="cover" :src="spot.image" mode="aspectFill" />
-      <view v-else class="cover placeholder">海</view>
+      <image v-if="spot.image" class="cover" :src="assetUrl(spot.image)" mode="aspectFill" />
+      <view v-else class="cover placeholder">游</view>
 
       <view class="content">
         <view class="title-row">
           <text class="name">{{ spot.name }}</text>
           <text v-if="spot.is_recommend" class="badge">推荐</text>
         </view>
-        <text class="meta">{{ spot.district }} · {{ spot.category }}</text>
+        <text class="meta">{{ spotLocationLabel }}</text>
         <text class="summary">{{ spot.summary }}</text>
 
         <view class="info-card">
@@ -45,6 +45,26 @@
             <text class="label">坐标</text>
             <text class="value">{{ spot.lng }}, {{ spot.lat }}</text>
           </view>
+          <view v-if="spotTags.length" class="tag-row">
+            <text v-for="tag in spotTags" :key="tag" class="tag-chip">{{ tag }}</text>
+          </view>
+        </view>
+
+        <view class="nav-card">
+          <view class="nav-head">
+            <text class="section-title">位置与导航</text>
+            <text class="nav-hint">跳转至第三方地图</text>
+          </view>
+          <SpotMap :spot="spot" />
+          <view class="nav-actions">
+            <view class="nav-btn amap" @click="openNavigation('amap')">
+              <text>高德地图导航</text>
+            </view>
+            <view class="nav-btn baidu" @click="openNavigation('baidu')">
+              <text>百度地图导航</text>
+            </view>
+          </view>
+          <text class="nav-copy" @click="copySpotInfo">复制地址与坐标备用</text>
         </view>
 
         <view class="actions-card">
@@ -92,10 +112,13 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { computed, ref } from 'vue'
+import { onLoad, onPullDownRefresh } from '@dcloudio/uni-app'
 import { fetchSpotDetail } from '../../api/spots'
+import { assetUrl } from '../../utils/runtime'
 import { addFavorite, createCheckin, removeFavorite } from '../../api/user'
+import SpotMap from '../../components/SpotMap.vue'
+import { buildAmapNavigationUrl, buildBaiduNavigationUrl } from '../../utils/map'
 
 const spot = ref(null)
 const status = ref('loading')
@@ -105,23 +128,111 @@ const checkinBusy = ref(false)
 const geoHint = ref('')
 
 let spotId = null
+let detailSeq = 0
 
-async function load() {
+const spotLocationLabel = computed(() => {
+  if (!spot.value) return ''
+  return [spot.value.province, spot.value.city, spot.value.category].filter(Boolean).join(' · ')
+})
+
+const spotTags = computed(() => {
+  const raw = spot.value?.tags || ''
+  return String(raw)
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 6)
+})
+
+function copyText(text) {
+  if (!text) return
+  uni.setClipboardData({
+    data: text,
+    success() {
+      uni.showToast({ title: '已复制到剪贴板', icon: 'none' })
+    },
+    fail() {
+      uni.showToast({ title: '复制失败，请长按手动复制', icon: 'none' })
+    }
+  })
+}
+
+function openNavigation(provider) {
+  if (!spot.value) return
+  const url =
+    provider === 'amap'
+      ? buildAmapNavigationUrl(spot.value, 'walk')
+      : buildBaiduNavigationUrl(spot.value, 'walking')
+  if (!url) {
+    uni.showToast({ title: '坐标无效，无法生成导航链接', icon: 'none' })
+    return
+  }
+  let opened = false
+  // #ifdef APP-PLUS
+  plus.runtime.openURL(url)
+  opened = true
+  // #endif
+  // #ifndef APP-PLUS
+  if (typeof window !== 'undefined') {
+    if (window.ZhiguoNative && typeof window.ZhiguoNative.openExternal === 'function') {
+      // 安卓壳内通过系统浏览器/地图 App 打开，避免 WebView 把 window.open 当弹窗拦截。
+      opened = !!window.ZhiguoNative.openExternal(url)
+    } else {
+      const win = window.open(url, '_blank', 'noopener,noreferrer')
+      opened = !!win
+    }
+  }
+  // #endif
+  if (opened) {
+    uni.showToast({ title: '正在打开地图…', icon: 'none' })
+    return
+  }
+  copyText(url)
+  uni.showModal({
+    title: '导航链接已复制',
+    content: '浏览器阻止了自动打开，链接已复制，可粘贴到浏览器访问。',
+    showCancel: false
+  })
+}
+
+function copySpotInfo() {
+  if (!spot.value) return
+  copyText(
+    `${spot.value.name} ${spot.value.address || ''}（${spot.value.lng}, ${spot.value.lat}）`
+  )
+}
+
+async function load({ silent = false } = {}) {
   if (!Number.isInteger(spotId) || spotId <= 0) {
     errorMsg.value = '缺少正确的景点编号'
     status.value = 'error'
     return
   }
-  status.value = 'loading'
-  errorMsg.value = ''
+  const current = ++detailSeq
+  if (!silent || !spot.value) {
+    status.value = 'loading'
+    errorMsg.value = ''
+  }
   try {
     const res = await fetchSpotDetail(spotId)
+    if (current !== detailSeq) return
     spot.value = { ...res, guides: res?.guides || [] }
     status.value = 'ready'
+    errorMsg.value = ''
     if (res?.name) {
       uni.setNavigationBarTitle({ title: res.name })
     }
   } catch (err) {
+    if (current !== detailSeq) return
+    if (silent && spot.value) {
+      // 下拉刷新失败时保留旧详情、收藏和打卡状态，只提示错误。
+      const message =
+        err?.statusCode === 404 || err?.code === 404
+          ? '景点不存在或已下架'
+          : '刷新失败，请稍后重试'
+      uni.showToast({ title: message, icon: 'none' })
+      return
+    }
     if (err?.statusCode === 404 || err?.code === 404) {
       errorMsg.value = '景点不存在或已下架'
     } else {
@@ -173,7 +284,7 @@ function checkinHere() {
       submitCheckin(res.latitude, res.longitude)
     },
     fail() {
-      geoHint.value = '定位失败：浏览器需在 localhost/HTTPS 下并允许定位；可点击上方“用景点坐标模拟打卡”。'
+      geoHint.value = '定位失败：请允许定位权限（H5 还需 localhost/HTTPS）；可点击上方“用景点坐标模拟打卡”。'
     }
   })
 }
@@ -224,6 +335,14 @@ async function submitCheckin(lat, lng) {
 onLoad((options) => {
   spotId = Number(options?.id)
   load()
+})
+
+onPullDownRefresh(async () => {
+  try {
+    await load({ silent: !!spot.value })
+  } finally {
+    uni.stopPullDownRefresh()
+  }
 })
 </script>
 
@@ -307,6 +426,71 @@ onLoad((options) => {
 
 .info-row:last-child {
   border-bottom: none;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 10px 0 12px;
+  border-top: 1px solid #f0eee7;
+}
+
+.tag-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #eef5f3;
+  color: #277a70;
+  font-size: 11px;
+}
+
+.nav-card {
+  margin-top: 18px;
+}
+
+.nav-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nav-hint {
+  color: #98a3ae;
+  font-size: 11px;
+}
+
+.nav-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.nav-btn {
+  flex: 1;
+  padding: 11px 8px;
+  border-radius: 12px;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.nav-btn.amap {
+  background: #0b7cc1;
+}
+
+.nav-btn.baidu {
+  background: #2d6cdf;
+}
+
+.nav-copy {
+  display: block;
+  margin-top: 10px;
+  color: #8a95a3;
+  font-size: 12px;
+  text-align: center;
+  text-decoration: underline;
 }
 
 .actions-card {

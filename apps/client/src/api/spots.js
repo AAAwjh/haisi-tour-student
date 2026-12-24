@@ -1,12 +1,17 @@
 import { API } from '@haisi/starter-contracts'
 import { get } from '../utils/request'
 
-/** 公开景点列表：page/page_size/keyword/district/category/recommend。 */
+/** 公开景点列表：page/page_size/keyword/province/city/district/category/recommend。 */
 export function fetchSpots(params = {}) {
   return get(API.spots, params, { showError: false })
 }
 
-/** 筛选栏候选：{ categories, districts }。 */
+/** 首页轮播：推荐的上架景点列表。 */
+export function fetchSpotBanners() {
+  return get(API.spotBanners, null, { showError: false })
+}
+
+/** 筛选栏候选：{ categories, districts, provinces, cities, regions }。 */
 export function fetchSpotFilters() {
   return get(API.spotFilters, null, { showError: false })
 }
