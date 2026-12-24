@@ -88,6 +88,8 @@ const loading = ref(false)
 const rows = ref([])
 const total = ref(0)
 const busyId = ref(null)
+// 每次列表请求的递增序号：只有最新一次请求可以写表格、总数与加载态。
+let loadSeq = 0
 
 const query = reactive({
   page: 1,
@@ -104,15 +106,17 @@ function buildParams() {
 }
 
 async function load() {
+  const seq = ++loadSeq
   loading.value = true
   try {
     const res = await fetchAdminUsers(buildParams())
+    if (seq !== loadSeq) return
     rows.value = res.list || []
     total.value = res.total || 0
   } catch {
     // request.js 已统一提示；保留当前列表
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
