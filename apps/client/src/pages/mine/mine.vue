@@ -110,7 +110,7 @@
             </view>
             <view
               class="remove-btn"
-              :class="{ disabled: !canWrite }"
+              :class="{ disabled: !canWrite || favoriteRemoving }"
               @click="cancelFavorite(item)"
             >
               <text>取消</text>
@@ -119,7 +119,7 @@
           <view
             v-if="favoritesHasMore"
             class="load-more"
-            :class="{ disabled: favoritesLoadingMore }"
+            :class="{ disabled: favoritesLoadingMore || favoriteRemoving }"
             @click="loadMoreFavorites"
           >
             <text>{{ favoritesLoadingMore ? '加载中…' : '加载更多收藏' }}</text>
@@ -185,6 +185,7 @@ const favoritesTotal = ref(0)
 const favoritesPage = ref(1)
 const favoritesHasMore = ref(false)
 const favoritesLoadingMore = ref(false)
+const favoriteRemoving = ref(false)
 
 const checkins = ref([])
 const checkinsTotal = ref(0)
@@ -222,7 +223,9 @@ function editServerBase() {
   })
   // #endif
 }
-let dataEpoch = 0
+// 收藏与打卡各自维护数据版本：取消收藏后的重载只需让旧的收藏请求失效，不打断打卡刷新。
+let favoritesEpoch = 0
+let checkinsEpoch = 0
 
 const canWrite = computed(() => !!me.value && me.value.status === 1)
 const avatarText = computed(() => {
@@ -247,7 +250,8 @@ function applyCheckins(res, reset) {
 async function refreshAll() {
   if (refreshing.value) return
   refreshing.value = true
-  dataEpoch += 1
+  const favEpoch = ++favoritesEpoch
+  const checkEpoch = ++checkinsEpoch
   const hadContent = !!me.value
   if (!hadContent) {
     initialLoading.value = true
@@ -263,10 +267,15 @@ async function refreshAll() {
     ])
     me.value = profileRes
     nicknameInput.value = profileRes?.nickname || ''
-    favoritesPage.value = 1
-    checkinsPage.value = 1
-    applyFavorites(favoritesRes, true)
-    applyCheckins(checkinsRes, true)
+    // 请求期间如果取消收藏已触发更新的首页重载，旧刷新结果不得覆盖它。
+    if (favEpoch === favoritesEpoch) {
+      favoritesPage.value = 1
+      applyFavorites(favoritesRes, true)
+    }
+    if (checkEpoch === checkinsEpoch) {
+      checkinsPage.value = 1
+      applyCheckins(checkinsRes, true)
+    }
     loadError.value = ''
   } catch (err) {
     if (hadContent) {
@@ -326,22 +335,30 @@ function openSpot(item) {
 }
 
 async function reloadFirstFavorites() {
+  const epoch = ++favoritesEpoch
+  favoritesLoadingMore.value = false
   try {
     const res = await fetchFavorites({ page: 1, page_size: PAGE_SIZE })
+    if (epoch !== favoritesEpoch) return
     favoritesPage.value = 1
     applyFavorites(res, true)
   } catch (err) {
+    if (epoch !== favoritesEpoch) return
     uni.showToast({ title: err?.message || '刷新收藏失败', icon: 'none' })
   }
 }
 
 async function removeFavoriteItem(item) {
+  if (favoriteRemoving.value) return
+  favoriteRemoving.value = true
   try {
     await removeFavorite(item.spot_id)
     uni.showToast({ title: '已取消收藏', icon: 'none' })
     await reloadFirstFavorites()
   } catch {
     // request.js 已提示
+  } finally {
+    favoriteRemoving.value = false
   }
 }
 
@@ -350,6 +367,7 @@ function cancelFavorite(item) {
     uni.showToast({ title: '账号已停用，不能取消收藏', icon: 'none' })
     return
   }
+  if (favoriteRemoving.value) return
   uni.showModal({
     title: '取消收藏',
     content: `确定取消收藏「${item.spot_name}」吗？`,
@@ -360,38 +378,38 @@ function cancelFavorite(item) {
 }
 
 async function loadMoreFavorites() {
-  if (!favoritesHasMore.value || favoritesLoadingMore.value || refreshing.value) return
-  const epoch = dataEpoch
+  if (!favoritesHasMore.value || favoritesLoadingMore.value || refreshing.value || favoriteRemoving.value) return
+  const epoch = favoritesEpoch
   favoritesLoadingMore.value = true
   const nextPage = favoritesPage.value + 1
   try {
     const res = await fetchFavorites({ page: nextPage, page_size: PAGE_SIZE })
-    if (epoch !== dataEpoch) return
+    if (epoch !== favoritesEpoch) return
     favoritesPage.value = nextPage
     applyFavorites(res, false)
   } catch (err) {
-    if (epoch !== dataEpoch) return
+    if (epoch !== favoritesEpoch) return
     uni.showToast({ title: err?.message || '加载失败', icon: 'none' })
   } finally {
-    if (epoch === dataEpoch) favoritesLoadingMore.value = false
+    if (epoch === favoritesEpoch) favoritesLoadingMore.value = false
   }
 }
 
 async function loadMoreCheckins() {
   if (!checkinsHasMore.value || checkinsLoadingMore.value || refreshing.value) return
-  const epoch = dataEpoch
+  const epoch = checkinsEpoch
   checkinsLoadingMore.value = true
   const nextPage = checkinsPage.value + 1
   try {
     const res = await fetchMyCheckins({ page: nextPage, page_size: PAGE_SIZE })
-    if (epoch !== dataEpoch) return
+    if (epoch !== checkinsEpoch) return
     checkinsPage.value = nextPage
     applyCheckins(res, false)
   } catch (err) {
-    if (epoch !== dataEpoch) return
+    if (epoch !== checkinsEpoch) return
     uni.showToast({ title: err?.message || '加载失败', icon: 'none' })
   } finally {
-    if (epoch === dataEpoch) checkinsLoadingMore.value = false
+    if (epoch === checkinsEpoch) checkinsLoadingMore.value = false
   }
 }
 
