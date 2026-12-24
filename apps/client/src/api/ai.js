@@ -8,9 +8,9 @@
  */
 
 import { API } from '@haisi/starter-contracts'
-import { BASE_URL, RequestError, get, post } from '../utils/request'
-import { getDeviceId } from '../utils/device'
-import { createSseParser } from '../utils/stream'
+import { BASE_URL, RequestError, get, post } from '../utils/request.js'
+import { getDeviceId } from '../utils/device.js'
+import { createSseParser } from '../utils/stream.js'
 import { uploadAppAudio } from '../utils/asrUpload.js'
 import { decodeUtf8, toUint8Array } from '../utils/utf8.js'
 import { resolveTtsAudioUrl } from '../utils/tts.js'
@@ -253,6 +253,8 @@ function recognizeSpeechByUploadFile(audio) {
   })
 }
 
+export const ASR_TIMEOUT_MS = 30000
+
 /**
  * POST /api/speech/asr：上传录音并返回 { text }。
  *
@@ -260,15 +262,34 @@ function recognizeSpeechByUploadFile(audio) {
  * 官方 App 传原生录音 stop() 返回的 { tempFilePath }，走 uni.uploadFile。
  * 原生文件若是 WAV 容器，由后端按实际文件头剥离为裸 PCM。
  * @param {Blob|{tempFilePath: string}} audio
+ * @param {{ timeoutMs?: number, signal?: AbortSignal }} [options] H5 超时与外部取消信号
  */
-export async function recognizeSpeech(audio) {
+export async function recognizeSpeech(audio, options = {}) {
   if (audio && typeof audio === 'object' && typeof audio.tempFilePath === 'string') {
     return recognizeSpeechByUploadFile(audio)
   }
   const blob = audio
   const form = new FormData()
   form.append('audio', blob, 'voice.pcm')
+
+  // H5 fetch 不会像 uni.uploadFile 那样在超时后自动失败；这里主动中止并给出可读错误，
+  // 同时允许页面卸载时通过外部 signal 取消在途识别。
+  const controller = new AbortController()
+  const timeoutMs = options.timeoutMs || ASR_TIMEOUT_MS
+  const externalSignal = options.signal
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
+  const abortByExternal = () => controller.abort()
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort()
+    else externalSignal.addEventListener('abort', abortByExternal, { once: true })
+  }
+
   let response
+  let body = null
   try {
     response = await fetch(`${BASE_URL}${API.speechAsr}`, {
       method: 'POST',
@@ -276,16 +297,27 @@ export async function recognizeSpeech(audio) {
         Accept: 'application/json',
         'X-Device-Id': getDeviceId()
       },
-      body: form
+      body: form,
+      signal: controller.signal
     })
+    try {
+      body = await response.json()
+    } catch (error) {
+      // 响应体读取期间超时/取消也要走下面的统一超时、取消分支。
+      if (timedOut || externalSignal?.aborted) throw error
+      body = null
+    }
   } catch (error) {
+    if (timedOut) {
+      throw new RequestError('语音识别超时，请稍后重试', { code: 0, statusCode: 0 })
+    }
+    if (externalSignal?.aborted) {
+      throw new RequestError('语音识别已取消', { code: 0, statusCode: 0 })
+    }
     throw new RequestError('网络连接失败，请检查网络后重试', { code: 0, statusCode: 0 })
-  }
-  let body = null
-  try {
-    body = await response.json()
-  } catch (error) {
-    body = null
+  } finally {
+    clearTimeout(timer)
+    externalSignal?.removeEventListener('abort', abortByExternal)
   }
   if (response.ok && body && body.code === 0) {
     return body.data

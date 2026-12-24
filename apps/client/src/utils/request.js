@@ -17,7 +17,7 @@ import { SERVER_BASE } from './runtime.js'
 // 去掉末尾斜杠，避免和下面拼接 url 时出现 /api//xxx。
 const RAW_BASE = SERVER_BASE
   ? `${SERVER_BASE}/api`
-  : import.meta.env.VITE_API_BASE || '/api'
+  : import.meta.env?.VITE_API_BASE || '/api'
 export const BASE_URL = RAW_BASE.replace(/\/+$/, '')
 
 /**

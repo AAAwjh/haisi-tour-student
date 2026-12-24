@@ -142,6 +142,8 @@ let recorder = null
 let recordTimer = null
 let audioPlayer = null
 let speechSeq = 0
+let recognitionSeq = 0
+let asrController = null
 
 const canSend = computed(() => !!input.value.trim() && !streaming.value)
 const voiceButtonText = computed(() => {
@@ -522,6 +524,8 @@ async function startRecording() {
 
 async function stopRecording(auto = false) {
   if (!recording.value) return
+  // 每次结束录音/发起识别都是一个独立会话；页面卸载或新会话会让旧结果整体失效。
+  const seq = ++recognitionSeq
   clearRecordTimer()
   recording.value = false
   recognizing.value = true
@@ -530,6 +534,7 @@ async function stopRecording(auto = false) {
   try {
     audio = recorder ? await recorder.stop() : null
   } catch (err) {
+    if (seq !== recognitionSeq) return
     recognizing.value = false
     if (err?.cancelled) {
       speechHint.value = ''
@@ -539,24 +544,31 @@ async function stopRecording(auto = false) {
     uni.showToast({ title: speechHint.value, icon: 'none' })
     return
   }
+  if (seq !== recognitionSeq) return
   if (!audio || (typeof audio.size === 'number' && audio.size < 320)) {
     recognizing.value = false
     speechHint.value = '录音时间太短，请重新录音。'
     return
   }
   speechHint.value = auto ? '录音已达上限，正在识别…' : '正在识别语音…'
+  const controller = new AbortController()
+  asrController = controller
   try {
-    const res = await recognizeSpeech(audio)
+    const res = await recognizeSpeech(audio, { signal: controller.signal })
+    // 识别返回时页面已离开（或本次会话已作废）：不回填、不提示、不发问。
+    if (seq !== recognitionSeq) return
     const text = String(res?.text || '').trim()
     if (!text) throw new Error('未识别到清晰语音，请改用键盘输入。')
     input.value = text
     speechHint.value = '识别完成，已自动发送。'
     if (!streaming.value) sendQuestion(text)
   } catch (err) {
+    if (seq !== recognitionSeq) return
     speechHint.value = err?.message || '语音识别失败，请改用键盘输入'
     uni.showToast({ title: speechHint.value, icon: 'none' })
   } finally {
-    recognizing.value = false
+    if (asrController === controller) asrController = null
+    if (seq === recognitionSeq) recognizing.value = false
   }
 }
 
@@ -581,6 +593,12 @@ onLoad((options) => {
 onUnload(() => {
   if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
     window.removeEventListener('unhandledrejection', ignoreIntentionalAbort)
+  }
+  recognitionSeq += 1
+  recognizing.value = false
+  if (asrController) {
+    asrController.abort()
+    asrController = null
   }
   streamSeq += 1
   if (currentTask && typeof currentTask.abort === 'function') {
