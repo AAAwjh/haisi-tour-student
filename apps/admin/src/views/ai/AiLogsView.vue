@@ -104,7 +104,7 @@
       />
     </el-card>
 
-    <el-dialog v-model="detailVisible" title="问答详情" width="760px" @closed="detail = null">
+    <el-dialog v-model="detailVisible" title="问答详情" width="760px" @closed="onDetailClosed">
       <div v-if="detail" class="detail-body">
         <div class="meta-grid">
           <div>
@@ -184,6 +184,9 @@ const spotOptions = ref([])
 const busyId = ref(null)
 const detailVisible = ref(false)
 const detail = ref(null)
+// 列表与详情各有独立序号：过期响应不得覆盖最新筛选结果或最新打开的详情。
+let loadSeq = 0
+let detailSeq = 0
 
 const query = reactive({
   page: 1,
@@ -204,15 +207,17 @@ function buildParams() {
 }
 
 async function load() {
+  const seq = ++loadSeq
   loading.value = true
   try {
     const res = await fetchAdminAiLogs(buildParams())
+    if (seq !== loadSeq) return
     rows.value = res.list || []
     total.value = res.total || 0
   } catch {
     // request.js 已统一提示
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
@@ -244,12 +249,21 @@ function onSizeChange() {
 }
 
 async function openDetail(row) {
+  const seq = ++detailSeq
   try {
-    detail.value = await fetchAdminAiLogDetail(row.id)
+    const res = await fetchAdminAiLogDetail(row.id)
+    if (seq !== detailSeq) return
+    detail.value = res
     detailVisible.value = true
   } catch {
     // request.js 已统一提示
   }
+}
+
+function onDetailClosed() {
+  // 关闭后让仍在途的详情请求失效，避免迟到响应重新打开旧详情。
+  detailSeq += 1
+  detail.value = null
 }
 
 async function onBadChange(row, value) {

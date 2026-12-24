@@ -153,6 +153,7 @@
             <el-input v-model="form.image" placeholder="/static/covers/xxx.svg 或 /uploads/..." maxlength="255" clearable />
             <el-upload
               :show-file-list="false"
+              :before-upload="beforeUpload"
               :http-request="handleUpload"
               accept=".jpg,.jpeg,.png,.webp"
             >
@@ -213,6 +214,8 @@ const total = ref(0)
 const dialogVisible = ref(false)
 const editingId = ref(null)
 const formRef = ref(null)
+// 每次列表请求的递增序号：只有最新一次请求可以写表格、总数与加载态。
+let loadSeq = 0
 
 const query = reactive({
   page: 1,
@@ -263,15 +266,17 @@ function buildParams() {
 }
 
 async function load() {
+  const seq = ++loadSeq
   loading.value = true
   try {
     const res = await fetchAdminSpots(buildParams())
+    if (seq !== loadSeq) return
     rows.value = res.list || []
     total.value = res.total || 0
   } catch {
     // request.js 已统一提示；保留当前页数据
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
@@ -401,24 +406,26 @@ async function handleSortChange(row, value) {
   }
 }
 
-async function handleUpload(options) {
-  const file = options.file
+function beforeUpload(file) {
   const allowed = ['image/jpeg', 'image/png', 'image/webp']
   if (!allowed.includes(file.type)) {
     ElMessage.error('仅支持 JPG / PNG / WEBP 图片')
-    return
+    return false
   }
   if (file.size > 5 * 1024 * 1024) {
     ElMessage.error('图片不能超过 5MB')
-    return
+    return false
   }
-  try {
-    const res = await uploadImage(file)
-    form.image = res.url
-    ElMessage.success('封面已上传')
-  } catch {
-    // request.js 已提示 413/415 等错误
-  }
+  return true
+}
+
+async function handleUpload(options) {
+  // 不捕获异常：失败时让 Promise reject，el-upload 才会调用 onError。
+  // request.js 已统一提示 413/415/500 等错误。
+  const res = await uploadImage(options.file)
+  form.image = res.url
+  ElMessage.success('封面已上传')
+  return res
 }
 
 onMounted(load)

@@ -114,6 +114,10 @@ const rows = ref([])
 const total = ref(0)
 const spotOptions = ref([])
 const dateRange = ref([])
+// 每次列表请求的递增序号：只有最新一次请求可以写表格、总数与加载态。
+let loadSeq = 0
+// 已生效的筛选快照：列表、分页与导出共用，未点击“查询”的表单草稿不生效。
+const appliedFilters = ref({})
 
 const query = reactive({
   page: 1,
@@ -126,7 +130,7 @@ function coord(value) {
   return Number(value).toFixed(4)
 }
 
-function buildFilters() {
+function readCurrentFilters() {
   const params = {}
   if (query.keyword.trim()) params.keyword = query.keyword.trim()
   if (query.spot_id !== '' && query.spot_id !== null && query.spot_id !== undefined) {
@@ -140,19 +144,21 @@ function buildFilters() {
 }
 
 function buildParams() {
-  return { ...buildFilters(), page: query.page, page_size: query.page_size }
+  return { ...appliedFilters.value, page: query.page, page_size: query.page_size }
 }
 
 async function load() {
+  const seq = ++loadSeq
   loading.value = true
   try {
     const res = await fetchAdminCheckins(buildParams())
+    if (seq !== loadSeq) return
     rows.value = res.list || []
     total.value = res.total || 0
   } catch {
     // request.js 已统一提示
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
@@ -167,6 +173,7 @@ async function loadSpots() {
 
 function onSearch() {
   query.page = 1
+  appliedFilters.value = readCurrentFilters()
   load()
 }
 
@@ -175,6 +182,7 @@ function onReset() {
   query.keyword = ''
   query.spot_id = ''
   dateRange.value = []
+  appliedFilters.value = {}
   load()
 }
 
@@ -187,7 +195,7 @@ async function handleExport() {
   if (exporting.value) return
   exporting.value = true
   try {
-    const response = await exportAdminCheckins(buildFilters())
+    const response = await exportAdminCheckins({ ...appliedFilters.value })
     const filename = downloadResponse(response, 'checkins.csv')
     ElMessage.success(`已导出 ${filename}`)
   } catch {
