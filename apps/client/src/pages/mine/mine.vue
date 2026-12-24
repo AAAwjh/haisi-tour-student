@@ -6,6 +6,16 @@
 -->
 <template>
   <view class="mine-page">
+    <!-- #ifdef APP-PLUS -->
+    <view class="server-card" @click="editServerBase">
+      <view class="server-main">
+        <text class="server-label">后端服务器</text>
+        <text class="server-value">{{ serverBase }}</text>
+      </view>
+      <text class="server-edit">修改</text>
+    </view>
+    <!-- #endif -->
+
     <view v-if="initialLoading" class="state-card">
       <text class="state-title">正在加载我的信息…</text>
       <text class="state-desc">首次访问会自动创建一个游客身份。</text>
@@ -21,7 +31,7 @@
       <view class="profile-card">
         <view class="avatar">{{ avatarText }}</view>
         <view class="profile-main">
-          <text class="profile-name">{{ me ? me.nickname : '海丝游客' }}</text>
+          <text class="profile-name">{{ me ? me.nickname : '智游游客' }}</text>
           <text class="device-id">设备：{{ me ? me.device_id : '—' }}</text>
           <text v-if="me && me.status !== 1" class="disabled-tip">
             账号已停用：可以查看，不能修改资料、收藏或打卡。
@@ -85,11 +95,11 @@
             <image
               v-if="item.image"
               class="fav-cover"
-              :src="item.image"
+              :src="assetUrl(item.image)"
               mode="aspectFill"
               @click="openSpot(item)"
             />
-            <view v-else class="fav-cover placeholder" @click="openSpot(item)">海</view>
+            <view v-else class="fav-cover placeholder" @click="openSpot(item)">游</view>
             <view class="fav-main" @click="openSpot(item)">
               <view class="fav-title-row">
                 <text class="fav-name">{{ item.spot_name }}</text>
@@ -149,7 +159,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import {
   fetchFavorites,
   fetchMe,
@@ -157,6 +167,7 @@ import {
   removeFavorite,
   updateMe
 } from '../../api/user'
+import { assetUrl, DEFAULT_APP_SERVER, saveAppServerBase, SERVER_BASE } from '../../utils/runtime'
 
 const PAGE_SIZE = 10
 
@@ -167,6 +178,7 @@ const me = ref(null)
 const nicknameInput = ref('')
 const savingNickname = ref(false)
 const activeTab = ref('favorites')
+const serverBase = ref(SERVER_BASE || DEFAULT_APP_SERVER)
 
 const favorites = ref([])
 const favoritesTotal = ref(0)
@@ -179,6 +191,38 @@ const checkinsTotal = ref(0)
 const checkinsPage = ref(1)
 const checkinsHasMore = ref(false)
 const checkinsLoadingMore = ref(false)
+
+/**
+ * 官方 App 修改电脑后端地址。保存后重启页面，让接口前缀与图片地址一起重新读取。
+ * 普通 H5 不显示该入口，仍使用相对路径 /api。
+ */
+function editServerBase() {
+  // #ifdef APP-PLUS
+  uni.showModal({
+    title: '后端服务器地址',
+    editable: true,
+    content: serverBase.value,
+    placeholderText: 'http://电脑IP:5000',
+    confirmText: '保存并重启',
+    success(res) {
+      if (!res.confirm) return
+      const saved = saveAppServerBase(res.content)
+      if (!saved) {
+        uni.showToast({ title: '地址格式不正确，例如 http://192.168.1.10:5000', icon: 'none' })
+        return
+      }
+      serverBase.value = saved
+      uni.showToast({ title: '已保存，正在重启…', icon: 'none' })
+      setTimeout(() => {
+        if (typeof plus !== 'undefined' && plus.runtime && plus.runtime.restart) {
+          plus.runtime.restart()
+        }
+      }, 700)
+    }
+  })
+  // #endif
+}
+let dataEpoch = 0
 
 const canWrite = computed(() => !!me.value && me.value.status === 1)
 const avatarText = computed(() => {
@@ -203,8 +247,14 @@ function applyCheckins(res, reset) {
 async function refreshAll() {
   if (refreshing.value) return
   refreshing.value = true
-  initialLoading.value = true
-  loadError.value = ''
+  dataEpoch += 1
+  const hadContent = !!me.value
+  if (!hadContent) {
+    initialLoading.value = true
+    loadError.value = ''
+  }
+  favoritesLoadingMore.value = false
+  checkinsLoadingMore.value = false
   try {
     const [profileRes, favoritesRes, checkinsRes] = await Promise.all([
       fetchMe(),
@@ -217,8 +267,14 @@ async function refreshAll() {
     checkinsPage.value = 1
     applyFavorites(favoritesRes, true)
     applyCheckins(checkinsRes, true)
+    loadError.value = ''
   } catch (err) {
-    loadError.value = err?.message || '加载失败，请稍后重试'
+    if (hadContent) {
+      // 下拉刷新失败时保留已有资料、收藏和打卡，不把整页切到错误态。
+      uni.showToast({ title: '刷新失败，请稍后重试', icon: 'none' })
+    } else {
+      loadError.value = err?.message || '加载失败，请稍后重试'
+    }
   } finally {
     initialLoading.value = false
     refreshing.value = false
@@ -304,34 +360,48 @@ function cancelFavorite(item) {
 }
 
 async function loadMoreFavorites() {
-  if (!favoritesHasMore.value || favoritesLoadingMore.value) return
+  if (!favoritesHasMore.value || favoritesLoadingMore.value || refreshing.value) return
+  const epoch = dataEpoch
   favoritesLoadingMore.value = true
   const nextPage = favoritesPage.value + 1
   try {
     const res = await fetchFavorites({ page: nextPage, page_size: PAGE_SIZE })
+    if (epoch !== dataEpoch) return
     favoritesPage.value = nextPage
     applyFavorites(res, false)
   } catch (err) {
+    if (epoch !== dataEpoch) return
     uni.showToast({ title: err?.message || '加载失败', icon: 'none' })
   } finally {
-    favoritesLoadingMore.value = false
+    if (epoch === dataEpoch) favoritesLoadingMore.value = false
   }
 }
 
 async function loadMoreCheckins() {
-  if (!checkinsHasMore.value || checkinsLoadingMore.value) return
+  if (!checkinsHasMore.value || checkinsLoadingMore.value || refreshing.value) return
+  const epoch = dataEpoch
   checkinsLoadingMore.value = true
   const nextPage = checkinsPage.value + 1
   try {
     const res = await fetchMyCheckins({ page: nextPage, page_size: PAGE_SIZE })
+    if (epoch !== dataEpoch) return
     checkinsPage.value = nextPage
     applyCheckins(res, false)
   } catch (err) {
+    if (epoch !== dataEpoch) return
     uni.showToast({ title: err?.message || '加载失败', icon: 'none' })
   } finally {
-    checkinsLoadingMore.value = false
+    if (epoch === dataEpoch) checkinsLoadingMore.value = false
   }
 }
+
+onPullDownRefresh(async () => {
+  try {
+    await refreshAll()
+  } finally {
+    uni.stopPullDownRefresh()
+  }
+})
 
 onShow(() => {
   refreshAll()
@@ -356,6 +426,44 @@ onShow(() => {
   border-radius: 18px;
   background: linear-gradient(135deg, #0b3c5d, #176b7b);
   box-shadow: 0 10px 28px rgba(11, 60, 93, 0.16);
+}
+
+.server-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #dfe8e8;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.server-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.server-label {
+  color: #0b3c5d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.server-value {
+  margin-top: 4px;
+  color: #5c6b73;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.server-edit {
+  flex-shrink: 0;
+  color: #b2552d;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .avatar {

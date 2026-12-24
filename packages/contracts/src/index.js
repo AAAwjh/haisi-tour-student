@@ -18,7 +18,9 @@ export const API = {
   adminPassword: '/admin/me/password',
   // GET /api/spots：公开景点列表；详情/讲解词用 `${API.spots}/${id}` 拼接。
   spots: '/spots',
-  // GET /api/spots/filters：用户端筛选栏的类型/区域候选。
+  // GET /api/spots/banners：首页轮播景点（后台轮播标记优先，推荐景点补足）。
+  spotBanners: '/spots/banners',
+  // GET /api/spots/filters：用户端筛选栏的省份/城市/类型/区域候选。
   spotFilters: '/spots/filters',
   // GET/POST /api/admin/spots：管理端景点列表与新增；动态路径由管理端 api 拼接。
   adminSpots: '/admin/spots',
@@ -46,6 +48,10 @@ export const API = {
   aiWelcome: '/ai/welcome',
   // POST /api/ai/chat：AI 导游流式问答（SSE）。
   aiChat: '/ai/chat',
+  // POST /api/speech/tts：讯飞语音合成代理，返回 MP3 base64。
+  speechTts: '/speech/tts',
+  // POST /api/speech/asr：讯飞语音听写代理，上传 PCM 录音。
+  speechAsr: '/speech/asr',
   // GET /api/admin/ai-logs：管理端 AI 问答日志；详情/差评用 `${API.adminAiLogs}/${id}...` 拼接。
   adminAiLogs: '/admin/ai-logs',
   // GET /api/admin/dashboard：管理端运营看板（只读聚合，含总览、趋势与排行）。

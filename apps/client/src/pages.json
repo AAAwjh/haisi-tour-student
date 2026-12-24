@@ -4,14 +4,28 @@
       "path": "pages/index/index",
       "style": {
         "navigationStyle": "custom",
-        "navigationBarTitleText": "海丝智游·泉州",
+        "navigationBarTitleText": "智游中国·景点打卡",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark",
+        "backgroundColor": "#F7F3EA",
+        "pullToRefresh": {
+          "support": true,
+          "color": "#0B3C5D"
+        },
         "onReachBottomDistance": 80
       }
     },
     {
       "path": "pages/detail/detail",
       "style": {
-        "navigationBarTitleText": "景点详情"
+        "navigationBarTitleText": "景点详情",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark",
+        "backgroundColor": "#F7F3EA",
+        "pullToRefresh": {
+          "support": true,
+          "color": "#0B3C5D"
+        }
       }
     },
     {
@@ -23,13 +37,20 @@
     {
       "path": "pages/mine/mine",
       "style": {
-        "navigationBarTitleText": "我的"
+        "navigationBarTitleText": "我的",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark",
+        "backgroundColor": "#F7F3EA",
+        "pullToRefresh": {
+          "support": true,
+          "color": "#0B3C5D"
+        }
       }
     }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "white",
-    "navigationBarTitleText": "海丝智游·泉州",
+    "navigationBarTitleText": "智游中国·景点打卡",
     "navigationBarBackgroundColor": "#0B3C5D",
     "backgroundColor": "#F7F3EA",
     "backgroundTextStyle": "dark"

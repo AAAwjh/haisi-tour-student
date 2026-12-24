@@ -10,10 +10,14 @@
  */
 
 import { getDeviceId } from './device.js'
+import { SERVER_BASE } from './runtime.js'
 
-// 开发与构建时都读 VITE_API_BASE。开发时默认的 /api 由 vite.config.js 的代理转发到后端；
+// 普通 H5 仍读 VITE_API_BASE（默认 /api，由 vite.config.js 代理到后端）；
+// 安卓离线壳在加载地址中传 ?server=http://电脑地址:5000，此时接口地址自动改为该后端。
 // 去掉末尾斜杠，避免和下面拼接 url 时出现 /api//xxx。
-const RAW_BASE = import.meta.env.VITE_API_BASE || '/api'
+const RAW_BASE = SERVER_BASE
+  ? `${SERVER_BASE}/api`
+  : import.meta.env.VITE_API_BASE || '/api'
 export const BASE_URL = RAW_BASE.replace(/\/+$/, '')
 
 /**
