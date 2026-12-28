@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">智游中国</string>
+    <string name="default_server">http://10.192.38.116:5000</string>
+</resources>

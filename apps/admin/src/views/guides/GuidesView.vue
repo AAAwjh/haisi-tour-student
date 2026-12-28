@@ -92,7 +92,7 @@
         <el-row :gutter="16">
           <el-col :span="16">
             <el-form-item label="来源" prop="source">
-              <el-input v-model="form.source" maxlength="255" placeholder="如：泉州世界遗产公开资料" />
+              <el-input v-model="form.source" maxlength="255" placeholder="如：景区官网公开资料 / UNESCO世界遗产中心" />
             </el-form-item>
           </el-col>
           <el-col :span="8">

@@ -61,6 +61,15 @@ def _spot_payload(data: dict) -> dict:
             max_val=1,
         )
     )
+    is_banner = int(
+        parse_int(
+            data.get("is_banner", 0),
+            "is_banner",
+            0,
+            min_val=0,
+            max_val=1,
+        )
+    )
     sort_order = int(
         parse_int(
             data.get("sort_order", 0),
@@ -73,6 +82,8 @@ def _spot_payload(data: dict) -> dict:
     return {
         "name": _text_field(data, "name", 100),
         "category": _text_field(data, "category", 32),
+        "province": _text_field(data, "province", 32),
+        "city": _text_field(data, "city", 32),
         "district": _text_field(data, "district", 32),
         "lng": _float_field(data["lng"], "lng", -180.0, 180.0),
         "lat": _float_field(data["lat"], "lat", -90.0, 90.0),
@@ -82,8 +93,10 @@ def _spot_payload(data: dict) -> dict:
         "image": _text_field(data, "image", 255),
         "summary": _text_field(data, "summary", 500),
         "description": _text_field(data, "description", 20000),
+        "tags": _text_field(data, "tags", 255),
         "status": status,
         "is_recommend": is_recommend,
+        "is_banner": is_banner,
         "sort_order": sort_order,
     }
 
@@ -91,7 +104,7 @@ def _spot_payload(data: dict) -> dict:
 @admin_spots_bp.get("/admin/spots")
 @admin_required
 def admin_list():
-    """GET /api/admin/spots：含下架；支持名称/简介、区域、类型、状态筛选。"""
+    """GET /api/admin/spots：含下架；支持关键词、省份、城市、区域、类型、状态筛选。"""
     page = parse_int(request.args.get("page"), "page", 1, min_val=1, max_val=10000)
     page_size = parse_int(
         request.args.get("page_size"), "page_size", 10, min_val=1, max_val=100
@@ -103,6 +116,8 @@ def admin_list():
         page=page,
         page_size=page_size,
         keyword=(request.args.get("keyword") or "").strip(),
+        province=(request.args.get("province") or "").strip(),
+        city=(request.args.get("city") or "").strip(),
         district=(request.args.get("district") or "").strip(),
         category=(request.args.get("category") or "").strip(),
         status=status,

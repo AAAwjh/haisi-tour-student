@@ -38,6 +38,27 @@ def _env_path(name: str, default: str) -> Path:
     return value if value.is_absolute() else (SERVER_DIR / value)
 
 
+def _ai_settings() -> dict[str, str]:
+    """解析模型配置；SPARK_API_PASSWORD 存在时优先走 Spark-X2.6-4B。"""
+    spark_password = os.getenv("SPARK_API_PASSWORD", "").strip()
+    if spark_password:
+        return {
+            "ai_api_url": os.getenv(
+                "SPARK_ENDPOINT",
+                "https://maas-api.cn-huabei-1.xf-yun.com/v2/chat/completions",
+            ).strip()
+            or "https://maas-api.cn-huabei-1.xf-yun.com/v2/chat/completions",
+            "ai_api_key": spark_password,
+            "ai_model": os.getenv("SPARK_MODEL", "spark-x2.6-4b").strip()
+            or "spark-x2.6-4b",
+        }
+    return {
+        "ai_api_url": os.getenv("AI_API_URL", "").strip(),
+        "ai_api_key": os.getenv("AI_API_KEY", "").strip(),
+        "ai_model": os.getenv("AI_MODEL", "").strip(),
+    }
+
+
 @dataclass(frozen=True)
 class Settings:
     """进程内只读的配置快照，字段名与 .env 中的键一一对应。"""
@@ -62,6 +83,10 @@ class Settings:
     ai_api_url: str
     ai_api_key: str
     ai_model: str
+    iflytek_app_id: str
+    iflytek_api_key: str
+    iflytek_api_secret: str
+    iflytek_tts_voice: str
 
     @property
     def is_production(self) -> bool:
@@ -99,10 +124,15 @@ class Settings:
             upload_dir=_env_path("UPLOAD_DIR", "uploads"),
             upload_max_mb=_env_int("UPLOAD_MAX_MB", 5),
             checkin_radius_m=_env_int("CHECKIN_RADIUS_M", 500),
-            # 任务四：AI 三键只在服务端读取，永远不要返回给前端或写入日志
-            ai_api_url=os.getenv("AI_API_URL", "").strip(),
-            ai_api_key=os.getenv("AI_API_KEY", "").strip(),
-            ai_model=os.getenv("AI_MODEL", "").strip(),
+            # AI 配置只在服务端读取，永远不要返回给前端或写入日志。
+            # SPARK_API_PASSWORD 优先：一旦设置就切换到星辰 MaaS 的 Spark-X2.6，
+            # 兼容课程文档中“环境变量覆盖文件值”的约定；否则继续使用 AI_* 三键。
+            **_ai_settings(),
+            iflytek_app_id=os.getenv("IFLYTEK_APP_ID", "").strip(),
+            iflytek_api_key=os.getenv("IFLYTEK_API_KEY", "").strip(),
+            iflytek_api_secret=os.getenv("IFLYTEK_API_SECRET", "").strip(),
+            iflytek_tts_voice=os.getenv("IFLYTEK_TTS_VOICE", "xiaoyan").strip()
+            or "xiaoyan",
         )
         # 默认密钥只能用于本地；生产环境继续用会在启动阶段直接失败，而不是带着风险运行
         if settings.is_production and settings.jwt_secret.startswith(("dev-only", "change_me")):

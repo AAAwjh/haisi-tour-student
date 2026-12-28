@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#083B5C"/>
+      <stop offset="55%" stop-color="#16728A"/>
+      <stop offset="100%" stop-color="#9CD7D2"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="55%" stop-color="#03131C" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#03131C" stop-opacity=".72"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="640" cy="110" r="62" fill="#F7E7B4" opacity=".82"/><path d="M0 360 L150 230 L270 330 L430 180 L570 320 L700 250 L800 335 V500 H0 Z" fill="#07304A" opacity=".7"/><g fill="none" stroke="#F7F3EA" stroke-width="4" opacity=".35"><path d="M0 410 Q100 390 200 410 T400 410 T600 410 T800 410"/><path d="M0 445 Q100 425 200 445 T400 445 T600 445 T800 445"/><path d="M0 480 Q100 460 200 480 T400 480 T600 480 T800 480"/></g>
+  <rect width="800" height="500" fill="url(#shade)"/>
+  <text x="56" y="70" fill="#F7F3EA" font-size="20" opacity=".78" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">智游中国 · 景点打卡</text>
+  <text x="56" y="426" fill="#FFFFFF" font-size="42" font-weight="700" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">日月潭</text>
+  <text x="58" y="462" fill="#F7F3EA" font-size="19" opacity=".8" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">台湾省 · 湖泊</text>
+</svg>

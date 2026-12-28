@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A1F1B"/>
+      <stop offset="55%" stop-color="#9B3B2C"/>
+      <stop offset="100%" stop-color="#E9B872"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="55%" stop-color="#03131C" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#03131C" stop-opacity=".72"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="660" cy="100" r="55" fill="#F7E7B4" opacity=".75"/><path d="M0 360 L150 260 L300 350 L450 250 L600 350 L800 280 V500 H0 Z" fill="#2B1612" opacity=".8"/><g fill="#1A0E0C" opacity=".9"><rect x="250" y="310" width="300" height="90" rx="6"/><path d="M175 310 Q400 210 625 310 Z"/><path d="M70 400 Q400 300 730 400 Z" opacity=".75"/><rect x="330" y="280" width="140" height="35"/></g><g fill="#E9B872" opacity=".55"><rect x="300" y="340" width="24" height="60"/><rect x="388" y="340" width="24" height="60"/><rect x="476" y="340" width="24" height="60"/></g>
+  <rect width="800" height="500" fill="url(#shade)"/>
+  <text x="56" y="70" fill="#F7F3EA" font-size="20" opacity=".78" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">智游中国 · 景点打卡</text>
+  <text x="56" y="426" fill="#FFFFFF" font-size="42" font-weight="700" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">布达拉宫</text>
+  <text x="58" y="462" fill="#F7F3EA" font-size="19" opacity=".8" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">西藏自治区 · 古建筑</text>
+</svg>

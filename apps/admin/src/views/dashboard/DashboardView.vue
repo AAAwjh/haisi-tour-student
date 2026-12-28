@@ -151,7 +151,7 @@
               <span class="recent-mark"><el-icon><Clock /></el-icon></span>
               <div class="recent-main">
                 <strong>{{ item.spot_name }}</strong>
-                <span>{{ item.nickname || '海丝游客' }}</span>
+                <span>{{ item.nickname || '智游游客' }}</span>
               </div>
               <time class="recent-time">{{ item.checkin_time }}</time>
             </li>

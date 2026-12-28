@@ -16,12 +16,11 @@
     <section class="login-brand">
       <div class="login-brand__content">
         <div class="login-brand__mark">海</div>
-        <p class="login-brand__eyebrow">MARITIME SILK ROAD · QUANZHOU</p>
-        <h1>海丝智游·泉州</h1>
-        <p class="login-brand__subtitle">管理端脚手架</p>
+        <p class="login-brand__eyebrow">EXPLORE CHINA · TRAVEL CHECK-IN</p>
+        <h1>智游中国</h1>
+        <p class="login-brand__subtitle">景点打卡管理端</p>
         <p class="login-brand__desc">
-          这个工程只保留管理员登录、登录后的空布局和一个空白起点页。
-          菜单、路由、页面、接口由你在课程任务中添加。
+          管理全国景点、讲解词、用户打卡与 AI 问答日志，维护轮播和推荐内容。
         </p>
         <div class="login-brand__stats">
           <div>
@@ -33,8 +32,8 @@
             <span>登录入口</span>
           </div>
           <div>
-            <strong>0</strong>
-            <span>预制业务页</span>
+            <strong>50+</strong>
+            <span>全国景点</span>
           </div>
         </div>
       </div>
@@ -392,4 +391,3 @@ async function submit() {
   font-size: 11px;
 }
 </style>
-

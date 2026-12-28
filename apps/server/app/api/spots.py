@@ -32,7 +32,7 @@ def _optional_favorite(spot_id: int) -> bool:
 
 @spots_bp.get("/spots")
 def public_list():
-    """GET /api/spots：只返回上架景点，支持搜索/筛选/分页。"""
+    """GET /api/spots：只返回上架景点，支持搜索/全国筛选/分页。"""
     page = parse_int(request.args.get("page"), "page", 1, min_val=1, max_val=10000)
     page_size = parse_int(
         request.args.get("page_size"), "page_size", 10, min_val=1, max_val=100
@@ -40,21 +40,36 @@ def public_list():
     recommend = parse_int(
         request.args.get("recommend"), "recommend", None, min_val=0, max_val=1
     )
+    banner = parse_int(
+        request.args.get("banner"), "banner", None, min_val=0, max_val=1
+    )
     items, total = spots.list_spots(
         page=page,
         page_size=page_size,
         keyword=(request.args.get("keyword") or "").strip(),
+        province=(request.args.get("province") or "").strip(),
+        city=(request.args.get("city") or "").strip(),
         district=(request.args.get("district") or "").strip(),
         category=(request.args.get("category") or "").strip(),
         recommend=recommend,
+        banner=banner,
         published_only=True,
     )
     return ok(page_data(items, page, page_size, total))
 
 
+@spots_bp.get("/spots/banners")
+def public_banners():
+    """GET /api/spots/banners：首页轮播图，取后台轮播标记或推荐景点。"""
+    limit = parse_int(
+        request.args.get("limit"), "limit", 8, min_val=1, max_val=10
+    )
+    return ok({"list": spots.list_banners(limit=limit)})
+
+
 @spots_bp.get("/spots/filters")
 def public_filters():
-    """GET /api/spots/filters：给用户端筛选栏提供类型/区域候选。"""
+    """GET /api/spots/filters：给用户端筛选栏提供类型、省市与区域候选。"""
     return ok(spots.get_filter_options())
 
 

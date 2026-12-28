@@ -1,14 +1,16 @@
-"""AI 导游接口：welcome 默认值与 SSE 流式问答。
+"""AI 导游接口：welcome 与带工具调用的 SSE 流式问答。
 
-分层位置：api 层，负责设备/参数校验、限流、提示词组装、SSE 打包与日志落库。
-依赖方向：api.ai → auth / ai.gateway / ai.prompts / repositories / config。
 协议（每帧 = event + data + 空行）：
   meta  {"conversation_id","provider","model","spot_id"}
+  tool  {"name","label","status":"call|done|error|fallback","round","fallback"}
   delta {"content"}
-  done  {"log_id","conversation_id","provider","model"}
+  done  {"log_id","conversation_id","provider","model","tools","fallback"}
   error {"code","message"}（开流后的上游错误；开流前错误走普通 JSON）
+
 关键约束：
-- 三键只在服务端读取；缺失时开流前 503，缺设备/空问题/下架/限流分别 400/400/404/429；
+- 模型三键只在服务端读取；缺失时开流前 503，缺设备/空问题/下架/限流分别 400/400/404/429；
+- 模型返回 tool_calls 后由后端执行白名单工具、回传 tool 消息再生成，最多 4 轮工具调用；
+- 若上游不支持 tools（HTTP 400/422），自动改用服务端关键词检索兜底并明确标注 fallback；
 - 先落 chat_log 再发 done；客户端主动断开捕获 GeneratorExit 也写日志；
 - 上游异常不透传堆栈或密钥，只写脱敏 error_msg 并发通用 error 帧。
 """
@@ -24,6 +26,7 @@ from threading import Lock
 from flask import Blueprint, Response, current_app, g, request, stream_with_context
 
 from ..ai import gateway, prompts
+from ..ai import tools as ai_tools
 from ..auth import device_required
 from ..errors import BizError
 from ..repositories import chat_logs, guides, spots
@@ -37,6 +40,8 @@ QUESTION_MAX_CHARS = 500
 CONVERSATION_ID_MAX_CHARS = 36
 RATE_LIMIT = 10
 RATE_WINDOW_SECONDS = 60
+MAX_TOOL_ROUNDS = 4
+MAX_TOOL_CALLS = 10
 
 _RATE_LOCK = Lock()
 _RATE_BUCKETS: dict[int, deque[float]] = defaultdict(deque)
@@ -64,6 +69,33 @@ def _safe_upstream_error(exc: Exception) -> str:
     if isinstance(exc, gateway.UpstreamError):
         return str(exc)[:200] or "upstream error"
     return f"upstream {type(exc).__name__}"
+
+
+def _normalize_calls(raw_calls: list) -> list[dict]:
+    """把网关聚合的工具调用整理成发给上游的 assistant tool_calls 结构。"""
+    normalized: list[dict] = []
+    for index, raw in enumerate(raw_calls or []):
+        if not isinstance(raw, dict):
+            continue
+        function = raw.get("function") if isinstance(raw.get("function"), dict) else {}
+        name = str(function.get("name") or "").strip()
+        if not name:
+            continue
+        arguments = function.get("arguments")
+        if not isinstance(arguments, str):
+            arguments = json.dumps(arguments or {}, ensure_ascii=False)
+        normalized.append(
+            {
+                "id": str(raw.get("id") or f"call_{index}"),
+                "type": str(raw.get("type") or "function"),
+                "function": {"name": name, "arguments": arguments},
+            }
+        )
+    return normalized
+
+
+def _combine_context(first: str, second: str) -> str:
+    return "\n\n".join(part for part in (first, second) if part)
 
 
 @ai_bp.get("/ai/welcome")
@@ -129,8 +161,8 @@ def ai_chat():
             spot, guides.list_guides_for_spot(spot_id)[:3]
         )
     else:
-        site_spots, _ = spots.list_spots(page=1, page_size=100, published_only=True)
-        context = prompts.build_site_context(site_spots)
+        # 全国景点不再一次性塞进 system，由工具按需检索。
+        context = ""
     messages = prompts.build_messages(question, context, history)
 
     def generate():
@@ -145,12 +177,131 @@ def ai_chat():
         )
         parts: list[str] = []
         error_message = ""
+        used_fallback = False
+        tools_enabled = True
+        tool_rounds_used = 0
+        tool_call_count = 0
+        used_tool_names: list[str] = []
+        final_text_seen = False
+        current_messages = list(messages)
         try:
-            for piece in gateway.stream_upstream_llm(messages):
-                if not piece:
+            while True:
+                allow_tools = tools_enabled and tool_rounds_used < MAX_TOOL_ROUNDS
+                round_text: list[str] = []
+                round_tool_calls: list[dict] = []
+                try:
+                    for event in gateway.stream_upstream_turn(
+                        current_messages,
+                        tools=ai_tools.TOOL_DEFINITIONS if allow_tools else None,
+                    ):
+                        event_type = event.get("type")
+                        if event_type == "delta":
+                            content = str(event.get("content") or "")
+                            if content:
+                                parts.append(content)
+                                round_text.append(content)
+                                yield sse_frame("delta", {"content": content})
+                        elif event_type == "tool_calls":
+                            round_tool_calls = _normalize_calls(
+                                event.get("tool_calls") or []
+                            )
+                except gateway.UpstreamError as exc:
+                    # 仅在第一轮、尚无输出且明确是“请求字段/工具不支持”错误时兜底。
+                    if (
+                        allow_tools
+                        and not parts
+                        and getattr(exc, "status", None) in (400, 422)
+                    ):
+                        current_app.logger.info(
+                            "AI upstream rejected tools (%s); using retrieval fallback",
+                            getattr(exc, "status", "unknown"),
+                        )
+                        used_fallback = True
+                        tools_enabled = False
+                        retrieved = ai_tools.retrieval_context(question)
+                        current_messages = prompts.build_messages(
+                            question,
+                            _combine_context(context, retrieved),
+                            history,
+                        )
+                        yield sse_frame(
+                            "tool",
+                            {
+                                "name": "server_retrieval",
+                                "label": "关键词检索兜底",
+                                "status": "fallback",
+                                "round": 0,
+                                "fallback": True,
+                            },
+                        )
+                        continue
+                    raise
+
+                if round_tool_calls and allow_tools:
+                    current_messages.append(
+                        {
+                            "role": "assistant",
+                            "content": "".join(round_text),
+                            "tool_calls": round_tool_calls,
+                        }
+                    )
+                    for call in round_tool_calls:
+                        name = call["function"]["name"]
+                        arguments = call["function"]["arguments"]
+                        used_tool_names.append(name)
+                        tool_call_count += 1
+                        label = ai_tools.TOOL_LABELS.get(name, "查询景点资料")
+                        yield sse_frame(
+                            "tool",
+                            {
+                                "name": name,
+                                "label": label,
+                                "status": "call",
+                                "round": tool_rounds_used + 1,
+                                "fallback": False,
+                            },
+                        )
+                        if tool_call_count > MAX_TOOL_CALLS:
+                            result = {"ok": False, "error": "工具调用次数已达上限"}
+                        else:
+                            try:
+                                result = ai_tools.run_tool(name, arguments)
+                            except Exception:
+                                current_app.logger.exception("AI tool failed: %s", name)
+                                result = {"ok": False, "error": "工具执行失败，请稍后重试"}
+                        yield sse_frame(
+                            "tool",
+                            {
+                                "name": name,
+                                "label": label,
+                                "status": "done" if result.get("ok") else "error",
+                                "round": tool_rounds_used + 1,
+                                "fallback": False,
+                            },
+                        )
+                        current_messages.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": call["id"],
+                                "name": name,
+                                "content": ai_tools.tool_result_text(result),
+                            }
+                        )
+                    tool_rounds_used += 1
                     continue
-                parts.append(piece)
-                yield sse_frame("delta", {"content": piece})
+
+                # 没有工具调用（或工具轮次已用完）表示本轮流式输出就是最终回答。
+                if round_tool_calls and not allow_tools:
+                    # 工具预算用完后不再执行工具，丢弃这一轮的工具请求并补一句说明。
+                    current_app.logger.warning("AI asked for tools after budget exhausted")
+                else:
+                    final_text_seen = bool(round_text)
+                break
+
+            if not final_text_seen:
+                fallback_text = "抱歉，这次没有查到可用的景点资料，请换个关键词或稍后再试。"
+                parts.append(fallback_text)
+                yield sse_frame("delta", {"content": fallback_text})
         except GeneratorExit:
             try:
                 chat_logs.create_log(
@@ -168,9 +319,7 @@ def ai_chat():
             raise
         except Exception as exc:  # noqa: BLE001 - 上游任何异常都转成 error 帧
             error_message = _safe_upstream_error(exc)
-            current_app.logger.warning(
-                "AI upstream failed: %s", type(exc).__name__
-            )
+            current_app.logger.warning("AI upstream failed: %s", type(exc).__name__)
 
         answer = "".join(parts).strip()
         log_id = chat_logs.create_log(
@@ -196,6 +345,8 @@ def ai_chat():
                     "conversation_id": conversation_id,
                     "provider": provider,
                     "model": model,
+                    "tools": sorted(set(used_tool_names)),
+                    "fallback": used_fallback,
                 },
             )
 

@@ -1,7 +1,7 @@
 [project]
 name = "haisi-tour-starter"
 version = "1.0.0"
-description = "海丝智游·泉州 学生初始项目"
+description = "智游中国 全国景点打卡与 AI 导游项目"
 requires-python = ">=3.10"
 dependencies = [
   "flask>=3.0,<4",
@@ -10,6 +10,8 @@ dependencies = [
   "cryptography>=42,<51",
   "pyjwt>=2.8,<3",
   "python-dotenv>=1.0,<2",
+  "websocket-client>=1.8,<2",
+  "av>=17.1.0",
 ]
 
 [dependency-groups]

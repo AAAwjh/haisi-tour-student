@@ -220,7 +220,7 @@ def create(name: str) -> None:
 
 def main() -> None:
     """命令行入口：解析子命令并调用对应的迁移函数。"""
-    parser = argparse.ArgumentParser(description="海丝智游数据库迁移")
+    parser = argparse.ArgumentParser(description="智游中国数据库迁移")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("status")
     sub.add_parser("up")

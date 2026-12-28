@@ -58,7 +58,7 @@ export function changePassword(data) {
 
 /**
  * 景点管理列表（含下架），返回 { list, page, page_size, total }。
- * @param {{ page: number, page_size: number, keyword?: string, district?: string, category?: string, status?: number|string }} params
+ * @param {{ page: number, page_size: number, keyword?: string, province?: string, city?: string, district?: string, category?: string, status?: number|string }} params
  */
 export function fetchAdminSpots(params) {
   return request.get(API.adminSpots, { params })

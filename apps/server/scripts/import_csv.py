@@ -4,7 +4,7 @@
     uv run python apps/server/scripts/import_csv.py
 
 幂等规则:
-- scenic_spot 按 name 判重，已存在则复用其 id；
+- scenic_spot 按 name 判重；已存在则复用其 id 并更新种子字段，不破坏收藏/打卡关联；
 - guide_text 没有唯一键，按 (spot_id, title) 显式判重；
 - 整批写入在一个事务内完成，失败则整批回滚。
 """
@@ -33,37 +33,51 @@ def read_csv(name: str) -> list[dict[str, str]]:
 
 
 def import_spots(cursor, spots: list[dict[str, str]]) -> dict[str, int]:
-    """导入景点，返回 name -> id 映射（含本次新插入与库中已存在的）。"""
+    """导入景点，返回 name -> id 映射；已有景点原地更新，id 保持不变。"""
     spot_ids: dict[str, int] = {}
     for row in spots:
         name = row["name"].strip()
+        values = (
+            row["category"].strip(),
+            (row.get("province") or "").strip(),
+            (row.get("city") or "").strip(),
+            row["district"].strip(),
+            float(row["lng"]),
+            float(row["lat"]),
+            (row.get("address") or "").strip(),
+            (row.get("open_time") or "").strip(),
+            (row.get("ticket") or "").strip(),
+            (row.get("image") or "").strip(),
+            row["summary"].strip(),
+            (row.get("description") or "").strip(),
+            (row.get("tags") or "").strip(),
+            int((row.get("status") or "1").strip()),
+            int((row.get("is_recommend") or "0").strip()),
+            int((row.get("is_banner") or "0").strip()),
+            int((row.get("sort_order") or "0").strip()),
+        )
         cursor.execute("SELECT id FROM scenic_spot WHERE name=%s", (name,))
         found = cursor.fetchone()
         if found:
             spot_ids[name] = int(found["id"])
+            cursor.execute(
+                """UPDATE scenic_spot SET
+                   category=%s, province=%s, city=%s, district=%s, lng=%s, lat=%s,
+                   address=%s, open_time=%s, ticket=%s, image=%s, summary=%s,
+                   description=%s, tags=%s, status=%s, is_recommend=%s,
+                   is_banner=%s, sort_order=%s
+                   WHERE id=%s""",
+                (*values, spot_ids[name]),
+            )
             continue
 
         cursor.execute(
             """INSERT INTO scenic_spot
-               (name, category, district, lng, lat, address, open_time, ticket,
-                image, summary, description, status, is_recommend, sort_order)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-            (
-                name,
-                row["category"].strip(),
-                row["district"].strip(),
-                float(row["lng"]),
-                float(row["lat"]),
-                (row.get("address") or "").strip(),
-                (row.get("open_time") or "").strip(),
-                (row.get("ticket") or "").strip(),
-                (row.get("image") or "").strip(),
-                row["summary"].strip(),
-                (row.get("description") or "").strip(),
-                int((row.get("status") or "1").strip()),
-                int((row.get("is_recommend") or "0").strip()),
-                int((row.get("sort_order") or "0").strip()),
-            ),
+               (name, category, province, city, district, lng, lat, address,
+                open_time, ticket, image, summary, description, tags, status,
+                is_recommend, is_banner, sort_order)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (name, *values),
         )
         spot_ids[name] = int(cursor.lastrowid)
     return spot_ids
@@ -102,8 +116,8 @@ def import_guides(
     return inserted
 
 
-def run() -> tuple[int, int, int]:
-    """导入两份 CSV，返回 (景点总数, 讲解词总数, 本次新增讲解词数)。
+def run() -> tuple[int, int, int, int]:
+    """导入两份 CSV，返回 (景点总数, 讲解词总数, 本次新增讲解词数, 覆盖省级行政区数)。
 
     所有写入在同一个事务里完成；任何一步失败都会整批回滚。
     """
@@ -117,13 +131,17 @@ def run() -> tuple[int, int, int]:
         spot_count = int(cursor.fetchone()["c"])
         cursor.execute("SELECT COUNT(*) AS c FROM guide_text")
         guide_count = int(cursor.fetchone()["c"])
+        cursor.execute(
+            "SELECT COUNT(DISTINCT province) AS c FROM scenic_spot WHERE status=1"
+        )
+        province_count = int(cursor.fetchone()["c"])
 
-    return spot_count, guide_count, inserted_guides
+    return spot_count, guide_count, inserted_guides, province_count
 
 
 if __name__ == "__main__":
-    spot_count, guide_count, inserted = run()
+    spot_count, guide_count, inserted, province_count = run()
     print(
         f"导入完成：scenic_spot={spot_count}，guide_text={guide_count}，"
-        f"本次新增讲解词={inserted}"
+        f"本次新增讲解词={inserted}，覆盖省级行政区={province_count}"
     )

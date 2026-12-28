@@ -104,7 +104,7 @@ const router = createRouter({
  */
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
-  const appTitle = import.meta.env.VITE_APP_TITLE || '海丝智游·泉州 管理端'
+  const appTitle = import.meta.env.VITE_APP_TITLE || '智游中国 管理端'
   document.title = to.meta.title ? `${to.meta.title} · ${appTitle}` : appTitle
 
   // 公开页直接放行；但已登录还去登录页没有意义，送回起点页。

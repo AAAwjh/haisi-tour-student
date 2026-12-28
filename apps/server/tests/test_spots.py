@@ -31,6 +31,8 @@ def test_public_list_shape_and_bad_params(client, spots_factory):
     assert item is not None
     assert item["name"] == payload["name"]
     assert "lng" in item and "lat" in item
+    assert "province" in item and "city" in item
+    assert "tags" in item and "is_banner" in item
 
     for query in (
         {"page": "abc"},
@@ -299,3 +301,52 @@ def test_public_filter_options(client, spots_factory):
     data = response.get_json()["data"]
     assert payload["category"] in data["categories"]
     assert payload["district"] in data["districts"]
+    assert payload["province"] in data["provinces"]
+    assert payload["city"] in data["cities"]
+    region = next(item for item in data["regions"] if item["province"] == payload["province"])
+    assert payload["city"] in region["cities"]
+
+
+def test_public_province_city_search_and_banner_marking(
+    client, spots_factory, admin_headers
+):
+    spot_id, _payload = spots_factory(
+        province="测试省",
+        city="测试市",
+        is_recommend=1,
+        is_banner=1,
+        sort_order=-999,
+    )
+    detail = _get_spot(client, spot_id).get_json()["data"]
+    assert detail["province"] == "测试省"
+    assert detail["city"] == "测试市"
+    assert detail["is_banner"] is True
+    assert detail["tags"] == "测试,标签"
+
+    by_region = client.get(
+        "/api/spots",
+        query_string={"province": "测试省", "city": "测试市", "page_size": 10},
+    )
+    assert by_region.status_code == 200
+    assert any(row["id"] == spot_id for row in by_region.get_json()["data"]["list"])
+
+    by_address = client.get(
+        "/api/spots", query_string={"keyword": "测试地址"}
+    )
+    assert any(row["id"] == spot_id for row in by_address.get_json()["data"]["list"])
+
+    banners = client.get("/api/spots/banners", query_string={"limit": 10})
+    assert banners.status_code == 200
+    items = banners.get_json()["data"]["list"]
+    assert 5 <= len(items) <= 10
+    assert any(row["id"] == spot_id for row in items)
+
+    admin_list = client.get(
+        "/api/admin/spots",
+        headers=admin_headers,
+        query_string={"province": "测试省", "city": "测试市"},
+    )
+    assert admin_list.status_code == 200
+    admin_data = admin_list.get_json()["data"]
+    assert any(row["id"] == spot_id for row in admin_data["list"])
+    assert admin_data["list"][0]["province"] == "测试省"

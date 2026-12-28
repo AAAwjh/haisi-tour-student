@@ -35,3 +35,10 @@ coverage.xml
 .env.local
 .env.*.local
 
+# 官方 uni-app App 的品牌图标是云打包输入，随源码保留；unpackage 中其它编译产物继续忽略。
+!apps/client/unpackage/
+apps/client/unpackage/*
+!apps/client/unpackage/res/
+apps/client/unpackage/res/*
+!apps/client/unpackage/res/icons/
+!apps/client/unpackage/res/icons/**

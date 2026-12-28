@@ -17,6 +17,8 @@ def _row(row: dict | None) -> dict | None:
         "id": row["id"],
         "name": row["name"],
         "category": row["category"],
+        "province": row.get("province") or "",
+        "city": row.get("city") or "",
         "district": row["district"],
         "lng": float(row["lng"]),
         "lat": float(row["lat"]),
@@ -24,10 +26,12 @@ def _row(row: dict | None) -> dict | None:
         "open_time": row["open_time"],
         "ticket": row["ticket"],
         "image": row["image"],
+        "tags": row.get("tags") or "",
         "summary": row["summary"],
         "description": row["description"],
         "status": row["status"],
         "is_recommend": bool(row["is_recommend"]),
+        "is_banner": bool(row.get("is_banner") or 0),
         "sort_order": row["sort_order"],
         "create_time": fmt_time(row["create_time"]),
         "update_time": fmt_time(row["update_time"]),
@@ -39,9 +43,12 @@ def list_spots(
     page: int,
     page_size: int,
     keyword: str = "",
+    province: str = "",
+    city: str = "",
     district: str = "",
     category: str = "",
     recommend: int | None = None,
+    banner: int | None = None,
     status: int | None = None,
     published_only: bool = True,
 ) -> tuple[list[dict], int]:
@@ -54,9 +61,18 @@ def list_spots(
         clauses.append("status = %s")
         params.append(status)
     if keyword:
-        clauses.append("(name LIKE %s OR summary LIKE %s)")
+        clauses.append(
+            "(name LIKE %s OR summary LIKE %s OR address LIKE %s "
+            "OR province LIKE %s OR city LIKE %s)"
+        )
         like = f"%{keyword}%"
-        params.extend([like, like])
+        params.extend([like, like, like, like, like])
+    if province:
+        clauses.append("province = %s")
+        params.append(province)
+    if city:
+        clauses.append("city = %s")
+        params.append(city)
     if district:
         clauses.append("district = %s")
         params.append(district)
@@ -66,6 +82,9 @@ def list_spots(
     if recommend is not None:
         clauses.append("is_recommend = %s")
         params.append(recommend)
+    if banner is not None:
+        clauses.append("is_banner = %s")
+        params.append(banner)
 
     where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     total = int(
@@ -93,7 +112,7 @@ def get_spot(spot_id: int, *, published_only: bool = False) -> dict | None:
 
 
 def get_filter_options() -> dict:
-    """公开筛选项：只统计上架景点的类型与区域。"""
+    """公开筛选项：只统计上架景点的类型、区域、省份与城市。"""
     categories = fetch_all(
         "SELECT DISTINCT category FROM scenic_spot "
         "WHERE status=1 ORDER BY category ASC"
@@ -102,9 +121,28 @@ def get_filter_options() -> dict:
         "SELECT DISTINCT district FROM scenic_spot "
         "WHERE status=1 ORDER BY district ASC"
     )
+    region_rows = fetch_all(
+        "SELECT DISTINCT province, city FROM scenic_spot "
+        "WHERE status=1 AND province<>'' ORDER BY province ASC, city ASC"
+    )
+    provinces: list[str] = []
+    cities: list[str] = []
+    regions: list[dict] = []
+    for row in region_rows:
+        province = row["province"]
+        city = row["city"]
+        if province not in provinces:
+            provinces.append(province)
+            regions.append({"province": province, "cities": []})
+        if city:
+            cities.append(city)
+            regions[-1]["cities"].append(city)
     return {
         "categories": [row["category"] for row in categories],
         "districts": [row["district"] for row in districts],
+        "provinces": provinces,
+        "cities": list(dict.fromkeys(cities)),
+        "regions": regions,
     }
 
 
@@ -113,6 +151,8 @@ def _spot_values(data: dict) -> tuple:
     return (
         data["name"],
         data["category"],
+        data["province"],
+        data["city"],
         data["district"],
         data["lng"],
         data["lat"],
@@ -122,8 +162,10 @@ def _spot_values(data: dict) -> tuple:
         data["image"],
         data["summary"],
         data["description"],
+        data.get("tags", ""),
         data["status"],
         data["is_recommend"],
+        data["is_banner"],
         data["sort_order"],
     )
 
@@ -133,9 +175,10 @@ def create_spot(data: dict) -> int:
     try:
         return insert(
             """INSERT INTO scenic_spot
-               (name, category, district, lng, lat, address, open_time, ticket,
-                image, summary, description, status, is_recommend, sort_order)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+               (name, category, province, city, district, lng, lat, address,
+                open_time, ticket, image, summary, description, tags, status,
+                is_recommend, is_banner, sort_order)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
             _spot_values(data),
         )
     except pymysql.err.IntegrityError as exc:
@@ -151,9 +194,10 @@ def update_spot(spot_id: int, data: dict) -> None:
     try:
         execute(
             """UPDATE scenic_spot SET
-               name=%s, category=%s, district=%s, lng=%s, lat=%s, address=%s,
-               open_time=%s, ticket=%s, image=%s, summary=%s, description=%s,
-               status=%s, is_recommend=%s, sort_order=%s
+               name=%s, category=%s, province=%s, city=%s, district=%s, lng=%s,
+               lat=%s, address=%s, open_time=%s, ticket=%s, image=%s,
+               summary=%s, description=%s, tags=%s, status=%s, is_recommend=%s,
+               is_banner=%s, sort_order=%s
                WHERE id=%s""",
             (*_spot_values(data), spot_id),
         )
@@ -205,3 +249,28 @@ def set_sort_order(spot_id: int, sort_order: int) -> None:
     if not fetch_one("SELECT id FROM scenic_spot WHERE id=%s", (spot_id,)):
         raise BizError(404, "景点不存在")
     execute("UPDATE scenic_spot SET sort_order=%s WHERE id=%s", (sort_order, spot_id))
+
+
+def list_banners(limit: int = 8) -> list[dict]:
+    """首页轮播：优先启用 is_banner 的上架景点，不足 5 个时用推荐景点补齐。"""
+    limit = max(1, min(int(limit), 10))
+    rows = fetch_all(
+        "SELECT * FROM scenic_spot WHERE status=1 AND is_banner=1 "
+        "ORDER BY sort_order ASC, id ASC LIMIT %s",
+        (limit,),
+    )
+    banners = [_row(row) for row in rows]
+    if len(banners) < 5:
+        seen = {item["id"] for item in banners}
+        fallback = fetch_all(
+            "SELECT * FROM scenic_spot WHERE status=1 AND is_recommend=1 "
+            "ORDER BY sort_order ASC, id ASC LIMIT %s",
+            (limit + len(seen),),
+        )
+        for row in fallback:
+            if len(banners) >= 5:
+                break
+            if row["id"] not in seen:
+                banners.append(_row(row))
+                seen.add(row["id"])
+    return banners

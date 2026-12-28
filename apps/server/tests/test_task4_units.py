@@ -73,7 +73,7 @@ def test_spot_context_contains_summary_and_first_three_guides():
     assert "不应注入" not in context
 
     general = prompts.welcome_payload()
-    assert general["site_name"] == "海丝智游·泉州"
+    assert general["site_name"] == "智游中国"
     assert general["spot_id"] is None
     assert general["suggested_questions"]
 

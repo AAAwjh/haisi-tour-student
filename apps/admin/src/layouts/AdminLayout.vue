@@ -18,7 +18,7 @@
       <div class="admin-brand">
         <span class="brand-mark">海</span>
         <div v-show="!collapsed" class="brand-text">
-          <strong>海丝智游·泉州</strong>
+          <strong>智游中国</strong>
           <span>管理端</span>
         </div>
       </div>

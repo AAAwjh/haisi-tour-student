@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#163F32"/>
+      <stop offset="55%" stop-color="#31775B"/>
+      <stop offset="100%" stop-color="#D8D9A6"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="55%" stop-color="#03131C" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#03131C" stop-opacity=".72"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="655" cy="110" r="58" fill="#FFF0C2" opacity=".85"/><path d="M0 350 Q170 275 350 350 T700 345 T800 360 V500 H0 Z" fill="#1F513E" opacity=".75"/><path d="M0 410 Q200 345 390 415 T750 410 T800 420 V500 H0 Z" fill="#143D2F" opacity=".9"/><g fill="#F7F3EA" opacity=".75"><path d="M540 300 q22 -30 44 0 q-10 16 -22 16 q-12 0 -22 -16z"/><rect x="560" y="310" width="4" height="22"/></g>
+  <rect width="800" height="500" fill="url(#shade)"/>
+  <text x="56" y="70" fill="#F7F3EA" font-size="20" opacity=".78" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">智游中国 · 景点打卡</text>
+  <text x="56" y="426" fill="#FFFFFF" font-size="42" font-weight="700" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">呼伦贝尔大草原</text>
+  <text x="58" y="462" fill="#F7F3EA" font-size="19" opacity=".8" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">内蒙古自治区 · 草原</text>
+</svg>

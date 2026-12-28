@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#101A3A"/>
+      <stop offset="55%" stop-color="#364C84"/>
+      <stop offset="100%" stop-color="#F2B880"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="55%" stop-color="#03131C" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#03131C" stop-opacity=".72"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="675" cy="98" r="50" fill="#F7E7B4" opacity=".7"/><g fill="#101B38" opacity=".88"><rect x="40" y="300" width="70" height="160"/><rect x="130" y="250" width="90" height="210"/><rect x="240" y="320" width="60" height="140"/><rect x="320" y="210" width="100" height="250"/><rect x="445" y="280" width="75" height="180"/><rect x="540" y="225" width="90" height="235"/><rect x="650" y="300" width="110" height="160"/></g><rect x="358" y="90" width="16" height="380" fill="#F2B880" opacity=".6"/><circle cx="366" cy="85" r="24" fill="#F2B880" opacity=".85"/><g stroke="#F2B880" opacity=".25" stroke-width="5"><path d="M40 490 H760"/></g>
+  <rect width="800" height="500" fill="url(#shade)"/>
+  <text x="56" y="70" fill="#F7F3EA" font-size="20" opacity=".78" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">智游中国 · 景点打卡</text>
+  <text x="56" y="426" fill="#FFFFFF" font-size="42" font-weight="700" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">香港太平山顶</text>
+  <text x="58" y="462" fill="#F7F3EA" font-size="19" opacity=".8" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">香港特别行政区 · 城市地标</text>
+</svg>

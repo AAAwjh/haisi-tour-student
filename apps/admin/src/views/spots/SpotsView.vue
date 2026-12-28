@@ -9,7 +9,7 @@
     <div class="page-head">
       <div>
         <h1>景点管理</h1>
-        <p>维护世界遗产点与关联展示信息；上下架与排序会立即影响用户端。</p>
+        <p>维护全国景点、封面、推荐与首页轮播；上下架与排序会立即影响用户端。</p>
       </div>
       <el-button type="primary" @click="openCreate">新增景点</el-button>
     </div>
@@ -17,7 +17,13 @@
     <el-card shadow="never">
       <el-form :inline="true" class="filter-form" @submit.prevent="onSearch">
         <el-form-item label="关键词">
-          <el-input v-model="query.keyword" placeholder="名称 / 简介" clearable @keyup.enter="onSearch" />
+          <el-input v-model="query.keyword" placeholder="名称 / 简介 / 地址 / 省市" clearable @keyup.enter="onSearch" />
+        </el-form-item>
+        <el-form-item label="省份">
+          <el-input v-model="query.province" placeholder="如 福建省" clearable @keyup.enter="onSearch" />
+        </el-form-item>
+        <el-form-item label="城市">
+          <el-input v-model="query.city" placeholder="如 泉州市" clearable @keyup.enter="onSearch" />
         </el-form-item>
         <el-form-item label="区域">
           <el-input v-model="query.district" placeholder="如 鲤城区" clearable @keyup.enter="onSearch" />
@@ -46,9 +52,15 @@
         </el-table-column>
         <el-table-column prop="name" label="名称" min-width="140" show-overflow-tooltip />
         <el-table-column prop="category" label="类型" width="86" />
+        <el-table-column label="省份 / 城市" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ [row.province, row.city].filter(Boolean).join(' / ') || '—' }}</template>
+        </el-table-column>
         <el-table-column prop="district" label="区域" width="96" />
         <el-table-column label="推荐" width="72">
           <template #default="{ row }">{{ row.is_recommend ? '是' : '否' }}</template>
+        </el-table-column>
+        <el-table-column label="轮播" width="72">
+          <template #default="{ row }">{{ row.is_banner ? '是' : '否' }}</template>
         </el-table-column>
         <el-table-column label="排序" width="128">
           <template #default="{ row }">
@@ -105,14 +117,32 @@
               <el-input v-model="form.name" maxlength="100" show-word-limit />
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :span="4">
             <el-form-item label="类型" prop="category">
               <el-input v-model="form.category" maxlength="32" />
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :span="4">
+            <el-form-item label="省份" prop="province">
+              <el-input v-model="form.province" maxlength="32" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="4">
+            <el-form-item label="城市" prop="city">
+              <el-input v-model="form.city" maxlength="32" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="8">
             <el-form-item label="区域" prop="district">
-              <el-input v-model="form.district" maxlength="32" />
+              <el-input v-model="form.district" maxlength="32" placeholder="区/县，如 西湖区" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="16">
+            <el-form-item label="标签" prop="tags">
+              <el-input v-model="form.tags" maxlength="255" placeholder="多个标签用英文逗号分隔，如 世界文化遗产,山岳,云海" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -136,12 +166,17 @@
         </el-row>
 
         <el-row :gutter="16">
-          <el-col :span="12">
+          <el-col :span="8">
             <el-form-item label="是否推荐">
               <el-switch v-model="form.is_recommend" :active-value="1" :inactive-value="0" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :span="8">
+            <el-form-item label="首页轮播">
+              <el-switch v-model="form.is_banner" :active-value="1" :inactive-value="0" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
             <el-form-item label="是否上架">
               <el-switch v-model="form.status" :active-value="1" :inactive-value="0" />
             </el-form-item>
@@ -221,6 +256,8 @@ const query = reactive({
   page: 1,
   page_size: 10,
   keyword: '',
+  province: '',
+  city: '',
   district: '',
   category: '',
   status: ''
@@ -230,6 +267,8 @@ function emptyForm() {
   return {
     name: '',
     category: '',
+    province: '',
+    city: '',
     district: '',
     lng: null,
     lat: null,
@@ -239,8 +278,10 @@ function emptyForm() {
     image: '',
     summary: '',
     description: '',
+    tags: '',
     status: 1,
     is_recommend: 0,
+    is_banner: 0,
     sort_order: 0
   }
 }
@@ -250,6 +291,8 @@ const form = reactive(emptyForm())
 const rules = {
   name: [{ required: true, message: '请输入景点名称', trigger: 'blur' }],
   category: [{ required: true, message: '请输入类型', trigger: 'blur' }],
+  province: [{ required: true, message: '请输入省份', trigger: 'blur' }],
+  city: [{ required: true, message: '请输入城市', trigger: 'blur' }],
   district: [{ required: true, message: '请输入区域', trigger: 'blur' }],
   lng: [{ required: true, message: '请输入经度', trigger: 'change' }],
   lat: [{ required: true, message: '请输入纬度', trigger: 'change' }],
@@ -259,6 +302,8 @@ const rules = {
 function buildParams() {
   const params = { page: query.page, page_size: query.page_size }
   if (query.keyword.trim()) params.keyword = query.keyword.trim()
+  if (query.province.trim()) params.province = query.province.trim()
+  if (query.city.trim()) params.city = query.city.trim()
   if (query.district.trim()) params.district = query.district.trim()
   if (query.category.trim()) params.category = query.category.trim()
   if (query.status === 0 || query.status === 1) params.status = query.status
@@ -288,6 +333,8 @@ function onSearch() {
 function onReset() {
   query.page = 1
   query.keyword = ''
+  query.province = ''
+  query.city = ''
   query.district = ''
   query.category = ''
   query.status = ''
@@ -311,6 +358,8 @@ function openEdit(row) {
   Object.assign(form, {
     name: row.name,
     category: row.category,
+    province: row.province || '',
+    city: row.city || '',
     district: row.district,
     lng: row.lng,
     lat: row.lat,
@@ -320,8 +369,10 @@ function openEdit(row) {
     image: row.image,
     summary: row.summary,
     description: row.description,
+    tags: row.tags || '',
     status: row.status,
     is_recommend: row.is_recommend ? 1 : 0,
+    is_banner: row.is_banner ? 1 : 0,
     sort_order: row.sort_order
   })
   dialogVisible.value = true

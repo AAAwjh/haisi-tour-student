@@ -32,7 +32,7 @@ def test_me_auto_creation_masks_device_and_protects_status(client, device_header
     body = first.get_json()
     user = body["data"]
     assert body["code"] == 0
-    assert user["nickname"] == "海丝游客"
+    assert user["nickname"] == "智游游客"
     assert user["status"] == 1
     assert user["device_id"] == mask_device_id(device_id)
     assert "****" in user["device_id"]

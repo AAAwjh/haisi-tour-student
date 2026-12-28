@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1B1444"/>
+      <stop offset="55%" stop-color="#5B2C84"/>
+      <stop offset="100%" stop-color="#F5C16C"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="55%" stop-color="#03131C" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#03131C" stop-opacity=".72"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <g fill="none" stroke="#F5C16C" stroke-width="5" opacity=".65"><circle cx="640" cy="230" r="115"/><path d="M640 115 V345 M525 230 H755 M558 148 L722 312 M722 148 L558 312"/></g><g fill="#F5C16C" opacity=".75"><circle cx="640" cy="115" r="10"/><circle cx="755" cy="230" r="10"/><circle cx="640" cy="345" r="10"/><circle cx="525" cy="230" r="10"/><circle cx="558" cy="148" r="9"/><circle cx="722" cy="312" r="9"/><circle cx="722" cy="148" r="9"/><circle cx="558" cy="312" r="9"/></g><path d="M0 400 Q200 310 400 400 T800 390 V500 H0 Z" fill="#130D30" opacity=".8"/>
+  <rect width="800" height="500" fill="url(#shade)"/>
+  <text x="56" y="70" fill="#F7F3EA" font-size="20" opacity=".78" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">智游中国 · 景点打卡</text>
+  <text x="56" y="426" fill="#FFFFFF" font-size="34" font-weight="700" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">哈尔滨冰雪大世界</text>
+  <text x="58" y="462" fill="#F7F3EA" font-size="19" opacity=".8" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">黑龙江省 · 主题乐园</text>
+</svg>

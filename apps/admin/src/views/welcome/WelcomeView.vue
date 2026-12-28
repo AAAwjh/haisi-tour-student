@@ -12,10 +12,10 @@
 <template>
   <!-- 单栏说明卡：标题 + 实时连通自检条 + 四个下一步入口 + 文档指针 -->
   <section class="welcome">
-    <p class="welcome__eyebrow">STARTER</p>
-    <h1>脚手架已经跑起来了</h1>
+    <p class="welcome__eyebrow">ZHIGUO TOUR</p>
+    <h1>智游中国管理端</h1>
     <p class="welcome__lead">
-      现在只有登录和空布局。下一步按 5 个任务阶段推进：加菜单、加路由、加页面、加接口，边写边用命令行自检。
+      管理全国景点、讲解词、用户打卡与 AI 问答日志。生产环境请先在服务端配置模型与语音密钥。
     </p>
 
     <!-- 实时连通自检条：只调已有 /api/health，帮助第一天立刻确认前后端代理与数据库状态 -->

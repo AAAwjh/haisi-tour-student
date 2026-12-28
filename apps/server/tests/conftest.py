@@ -62,6 +62,8 @@ def spots_factory(app, client, admin_headers):
         payload = {
             "name": f"测试景点-{uuid.uuid4().hex[:10]}",
             "category": "测试类型",
+            "province": "测试省",
+            "city": "测试市",
             "district": "测试区域",
             "lng": 118.67,
             "lat": 24.95,
@@ -69,10 +71,12 @@ def spots_factory(app, client, admin_headers):
             "open_time": "全天",
             "ticket": "免费",
             "image": "",
+            "tags": "测试,标签",
             "summary": "用于接口测试的景点",
             "description": "测试描述",
             "status": 1,
             "is_recommend": 0,
+            "is_banner": 0,
             "sort_order": 999,
         }
         payload.update(overrides)

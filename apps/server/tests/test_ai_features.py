@@ -27,7 +27,11 @@ def _configure_ai(monkeypatch, *, configured: bool = True, stream=None) -> None:
         settings = SimpleNamespace(ai_api_url="", ai_api_key="", ai_model="")
     monkeypatch.setattr(gateway, "settings", settings)
     if stream is not None:
-        monkeypatch.setattr(gateway, "stream_upstream_llm", stream)
+        def adapted_stream(messages, tools=None):
+            for piece in stream(messages):
+                yield {"type": "delta", "content": piece}
+
+        monkeypatch.setattr(gateway, "stream_upstream_turn", adapted_stream)
 
 
 def _parse_sse(text: str) -> list[tuple[str, dict]]:
@@ -61,7 +65,7 @@ def test_ai_welcome_defaults_spot_and_device_auth(
     general = client.get("/api/ai/welcome", headers=headers)
     assert general.status_code == 200
     general_data = general.get_json()["data"]
-    assert general_data["site_name"] == "海丝智游·泉州"
+    assert general_data["site_name"] == "智游中国"
     assert general_data["welcome_text"]
     assert general_data["spot_id"] is None
     assert general_data["spot_name"] == ""

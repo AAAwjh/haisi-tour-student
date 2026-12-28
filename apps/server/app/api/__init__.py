@@ -18,6 +18,7 @@ from .checkins import checkins_bp
 from .favorites import favorites_bp
 from .me import me_bp
 from .public import public_bp
+from .speech import speech_bp
 from .spots import spots_bp
 
 # 列表顺序不影响路由匹配；新增蓝图时记得同时补 import
@@ -35,5 +36,6 @@ BLUEPRINTS = [
     admin_checkins_bp,
     admin_dashboard_bp,
     ai_bp,
+    speech_bp,
     admin_ai_logs_bp,
 ]
